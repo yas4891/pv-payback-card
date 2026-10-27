@@ -1,6 +1,11 @@
 import { LitElement, html, nothing, type TemplateResult } from "lit";
 import type { HomeAssistant } from "./card";
-import type { IndividualConsumerConfig, PVPaybackCardConfig } from "./calc";
+import {
+  electricityPricingError,
+  type ElectricityPriceTier,
+  type IndividualConsumerConfig,
+  type PVPaybackCardConfig,
+} from "./calc";
 import { editorTranslations } from "./i18n";
 import { editorStyles } from "./styles";
 
@@ -13,6 +18,7 @@ export class PVPaybackCardEditor extends LitElement {
   declare hass?: HomeAssistant;
   declare _config: Partial<PVPaybackCardConfig>;
   declare _advancedOpen: boolean;
+  private _tierDraft?: ElectricityPriceTier[];
 
   constructor() {
     super();
@@ -22,6 +28,11 @@ export class PVPaybackCardEditor extends LitElement {
 
   setConfig(config: PVPaybackCardConfig): void {
     this._config = { ...config };
+    if (
+      config.electricity_pricing?.mode === "tiers" &&
+      Array.isArray(config.electricity_pricing.tiers)
+    )
+      this._tierDraft = config.electricity_pricing.tiers.map((tier) => ({ ...tier }));
     if (
       config.self_consumption_entity ||
       config.self_consumption_baseline !== undefined ||
@@ -94,6 +105,178 @@ export class PVPaybackCardEditor extends LitElement {
     if (value) config[name] = value;
     else delete config[name];
     this.emitConfig(config);
+  }
+
+  private changePricingMode(event: Event): void {
+    const mode = (event.target as HTMLSelectElement).value;
+    const config = { ...this._config };
+    if (mode === "tiers") {
+      config.electricity_pricing = {
+        mode: "tiers",
+        tiers: (this._tierDraft ?? [{ from_kwh: 0, price: config.electricity_price ?? 0.3 }]).map(
+          (tier) => ({ ...tier }),
+        ),
+      };
+    } else {
+      if (config.electricity_pricing?.mode === "tiers") {
+        this._tierDraft = config.electricity_pricing.tiers.map((tier) => ({ ...tier }));
+        config.electricity_price ??= this._tierDraft[0]?.price ?? 0.3;
+      }
+      delete config.electricity_pricing;
+    }
+    this.emitConfig(config);
+  }
+
+  private priceTiers(): ElectricityPriceTier[] {
+    const pricing = this._config.electricity_pricing;
+    return pricing?.mode === "tiers" && Array.isArray(pricing.tiers) ? pricing.tiers : [];
+  }
+
+  private emitTiers(tiers: ElectricityPriceTier[]): void {
+    this._tierDraft = tiers;
+    this.emitConfig({ ...this._config, electricity_pricing: { mode: "tiers", tiers } });
+  }
+
+  private async addTier(): Promise<void> {
+    const tiers = this.priceTiers();
+    const last = tiers.at(-1);
+    this.emitTiers([
+      ...tiers,
+      {
+        from_kwh: last ? last.from_kwh + 1000 : 0,
+        price: last?.price ?? this._config.electricity_price ?? 0.3,
+      },
+    ]);
+    await this.updateComplete;
+    this.shadowRoot
+      ?.querySelector<HTMLInputElement>(`[name="tier_${tiers.length}_from_kwh"]`)
+      ?.focus();
+  }
+
+  private async removeTier(index: number): Promise<void> {
+    if (index === 0) return;
+    this.emitTiers(this.priceTiers().filter((_, tierIndex) => tierIndex !== index));
+    await this.updateComplete;
+    this.shadowRoot?.querySelector<HTMLInputElement>(`[name="tier_${index - 1}_price"]`)?.focus();
+  }
+
+  private changeTier(index: number, key: keyof ElectricityPriceTier, event: Event): void {
+    if (index === 0 && key === "from_kwh" && this.priceTiers()[0]?.from_kwh === 0) return;
+    const input = event.target as HTMLInputElement;
+    const tiers = this.priceTiers().map((tier) => ({ ...tier }));
+    if (!tiers[index]) return;
+    if (!input.value.trim()) delete (tiers[index] as Partial<ElectricityPriceTier>)[key];
+    else {
+      const value = Number(input.value);
+      if (!Number.isFinite(value)) return;
+      tiers[index][key] = value;
+    }
+    this.emitTiers(tiers);
+  }
+
+  private priceTierEditor(
+    tier: ElectricityPriceTier,
+    index: number,
+    count: number,
+    text: (typeof editorTranslations)["en" | "de"],
+    error: ReturnType<typeof electricityPricingError>,
+  ): TemplateResult {
+    const currency = this._config.currency ?? this.hass?.config?.currency ?? "EUR";
+    return html`<fieldset class="price-tier">
+      <legend>${text.pricing_tier} ${index + 1}</legend>
+      <div class="tier-fields">
+        <label
+          >${text.pricing_from}<input
+            name=${`tier_${index}_from_kwh`}
+            type="number"
+            min="0"
+            step="any"
+            .value=${String(tier.from_kwh ?? "")}
+            ?readonly=${index === 0 && tier.from_kwh === 0}
+            required
+            aria-describedby="pricing-help pricing-error"
+            aria-invalid=${error === "from_kwh" ? "true" : "false"}
+            @change=${(event: Event) => this.changeTier(index, "from_kwh", event)}
+        /></label>
+        <label
+          >${text.pricing_price} (${currency}/kWh)<input
+            name=${`tier_${index}_price`}
+            type="number"
+            min="0"
+            step="any"
+            .value=${String(tier.price ?? "")}
+            required
+            aria-describedby="pricing-price-help pricing-error"
+            aria-invalid=${error === "price" ? "true" : "false"}
+            @change=${(event: Event) => this.changeTier(index, "price", event)}
+        /></label>
+      </div>
+      <div class="tier-footer">
+        <span>${index === count - 1 ? text.pricing_unlimited : text.pricing_until_next}</span>
+        ${
+          index > 0
+            ? html`<button
+                type="button"
+                class="remove-tier"
+                aria-label=${`${text.pricing_remove} ${index + 1}`}
+                @click=${() => this.removeTier(index)}
+              >
+                ${text.pricing_remove}
+              </button>`
+            : nothing
+        }
+      </div>
+    </fieldset>`;
+  }
+
+  private pricingEditor(text: (typeof editorTranslations)["en" | "de"]): TemplateResult {
+    const tiered = this._config.electricity_pricing?.mode === "tiers";
+    const tiers = this.priceTiers();
+    const error = electricityPricingError(this._config.electricity_pricing);
+    const errors = {
+      mode: text.pricing_error_mode,
+      tiers: text.pricing_error_tiers,
+      from_kwh: text.pricing_error_from_kwh,
+      price: text.pricing_error_price,
+    };
+    return html`<section class="electricity-pricing">
+      <label
+        >${text.electricity_pricing}<select
+          name="electricity_pricing_mode"
+          .value=${tiered ? "tiers" : "fixed"}
+          @change=${this.changePricingMode}
+        >
+          <option value="fixed" ?selected=${!tiered}>${text.pricing_fixed}</option>
+          <option value="tiers" ?selected=${tiered}>${text.pricing_tiers}</option>
+        </select></label
+      >
+      ${
+        tiered
+          ? html`<p id="pricing-help">${text.pricing_description}</p>
+              <p id="pricing-price-help">${text.pricing_price_help}</p>
+              ${tiers.map((tier, index) => this.priceTierEditor(tier, index, tiers.length, text, error))}
+              <p id="pricing-error" class="pricing-error" role="alert">
+                ${error ? errors[error] : nothing}
+              </p>
+              <button
+                type="button"
+                class="add-tier"
+                ?disabled=${Boolean(error) && tiers.length > 0}
+                @click=${this.addTier}
+              >
+                ${text.pricing_add}
+              </button>`
+          : html`<label
+              >${text.electricity_price}<input
+                name="electricity_price"
+                type="number"
+                min="0"
+                step="any"
+                .value=${String(this._config.electricity_price ?? "")}
+                @change=${this.changed}
+            /></label>`
+      }
+    </section>`;
   }
 
   private addIndividualConsumer(): void {
@@ -193,7 +376,6 @@ export class PVPaybackCardEditor extends LitElement {
     const requiredFields: Array<[keyof PVPaybackCardConfig, string, string]> = [
       ["start_date", text.start_date, "date"],
       ["investment_cost", text.investment_cost, "number"],
-      ["electricity_price", text.electricity_price, "number"],
       ["feed_in_tariff", text.feed_in_tariff, "number"],
     ];
     const standardBaselineFields: Array<[keyof PVPaybackCardConfig, string, string]> = [
@@ -240,7 +422,7 @@ export class PVPaybackCardEditor extends LitElement {
       >`;
     return html`${requiredFields.map(
         textField,
-      )}${this.entityField("production_energy_entity", text.production_energy_entity)}${this.entityField("export_energy_entity", text.export_energy_entity)}${standardBaselineFields.map(
+      )}${this.pricingEditor(text)}${this.entityField("production_energy_entity", text.production_energy_entity)}${this.entityField("export_energy_entity", text.export_energy_entity)}${standardBaselineFields.map(
         textField,
       )}
       <section class="individual-consumers">

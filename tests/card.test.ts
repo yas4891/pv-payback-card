@@ -93,6 +93,74 @@ describe("individual consumer details", () => {
   });
 });
 
+describe("electricity price tier details", () => {
+  afterEach(() => {
+    document.body.replaceChildren();
+  });
+
+  async function createTieredCard(discounted = false): Promise<PVPaybackCard> {
+    const card = document.createElement("pv-payback-card") as PVPaybackCard;
+    card.hass = {
+      states: {
+        "sensor.own": { state: "42000", attributes: { unit_of_measurement: "kWh" } },
+        "sensor.export": { state: "0", attributes: { unit_of_measurement: "kWh" } },
+        "sensor.miner": { state: "2000", attributes: { unit_of_measurement: "kWh" } },
+      },
+      locale: { language: "en-US" },
+      config: { currency: "EUR" },
+    };
+    card.setConfig({
+      ...config,
+      electricity_price: undefined,
+      electricity_pricing: {
+        mode: "tiers",
+        tiers: [
+          { from_kwh: 0, price: 0.16 },
+          { from_kwh: 30000, price: 0.24 },
+          { from_kwh: 35000, price: 0.3 },
+        ],
+      },
+      apply_annual_discount: discounted,
+      annual_discount_rate: 3,
+      individual_consumers: [{ name: "Miner", entity: "sensor.miner", value_per_kwh: 0.05 }],
+    });
+    document.body.append(card);
+    await card.updateComplete;
+    return card;
+  }
+
+  it("opens the tier breakdown after subtracting individual consumption", async () => {
+    const card = await createTieredCard();
+    expect(card.shadowRoot?.querySelector(".price-tiers-dialog")).toBeNull();
+    expect(card.shadowRoot?.querySelector(".individual-consumers-link")).not.toBeNull();
+    card.shadowRoot!.querySelector<HTMLButtonElement>(".price-tiers-link")!.click();
+    await card.updateComplete;
+    const dialog = card.shadowRoot!.querySelector("ha-dialog")!;
+    expect(dialog.textContent).toContain("40,000 kWh");
+    expect(dialog.textContent).toContain("€0.16/kWh");
+    expect(dialog.textContent).toContain("€4,800.00");
+    expect(dialog.textContent).not.toContain("annual discounting");
+    expect(dialog.querySelectorAll(".price-tier-row")).toHaveLength(3);
+    expect(dialog.querySelector(".current-tier")?.textContent).toContain("35,000 kWh");
+    dialog.querySelector<HTMLElement>('[slot="primaryAction"]')!.click();
+    await card.updateComplete;
+    expect(card.shadowRoot?.querySelector(".price-tiers-dialog")).toBeNull();
+  });
+
+  it("explains discounted savings and resets the dialog after configuration changes", async () => {
+    const card = await createTieredCard(true);
+    card.shadowRoot!.querySelector<HTMLButtonElement>(".price-tiers-link")!.click();
+    await card.updateComplete;
+    expect(card.shadowRoot!.querySelector("ha-dialog")!.textContent).toContain(
+      "annual discounting",
+    );
+    card.setConfig(config);
+    await card.updateComplete;
+    expect(card.shadowRoot?.querySelector(".price-tiers-dialog")).toBeNull();
+    expect(card.shadowRoot?.querySelector(".price-tiers-link")).toBeNull();
+  });
+});
+
 describe("persistent warning delay", () => {
   afterEach(() => {
     vi.useRealTimers();

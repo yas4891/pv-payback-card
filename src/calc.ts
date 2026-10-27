@@ -9,6 +9,20 @@ export type IndividualConsumerConfig = {
   baseline?: number;
 };
 
+export type ElectricityPriceTier = {
+  from_kwh: number;
+  price: number;
+};
+
+export type ElectricityPricing =
+  { mode: "fixed" } | { mode: "tiers"; tiers: ElectricityPriceTier[] };
+
+export type ElectricityPriceTierContribution = ElectricityPriceTier & {
+  to_kwh?: number;
+  energy: number;
+  value: number;
+};
+
 export type PVPaybackCardConfig = {
   type: string;
   display_style?: "full" | "compact";
@@ -16,7 +30,8 @@ export type PVPaybackCardConfig = {
   payback_date_relative_reference?: "now" | "start_date";
   start_date: string;
   investment_cost: number;
-  electricity_price: number;
+  electricity_price?: number;
+  electricity_pricing?: ElectricityPricing;
   feed_in_tariff: number;
   self_consumption_entity?: string;
   export_energy_entity: string;
@@ -74,6 +89,7 @@ export type CachedEnergy = { value: number; timestamp?: string };
 export type Calculation = {
   selfConsumption: number;
   regularSelfConsumption: number;
+  electricityPriceTiers?: ElectricityPriceTierContribution[];
   individualConsumers: IndividualConsumerContribution[];
   individualConsumptionExceedsTotal: boolean;
   exported: number;
@@ -158,6 +174,25 @@ export function withDisplayDefaults(config: PVPaybackCardConfig): PVPaybackCardC
 
 export function appliesAnnualDiscount(config: PVPaybackCardConfig): boolean {
   return config.apply_annual_discount ?? config.use_historical_statistics ?? false;
+}
+
+/** Values only the energy within each tier; previous consumption keeps its price. */
+export function electricityTierContributions(
+  tiers: ElectricityPriceTier[],
+  energy: number,
+  fromKwh = 0,
+): ElectricityPriceTierContribution[] {
+  const end = fromKwh + Math.max(0, energy);
+  return tiers.map((tier, index) => {
+    const to = tiers[index + 1]?.from_kwh;
+    const amount = Math.max(0, Math.min(end, to ?? end) - Math.max(fromKwh, tier.from_kwh));
+    return {
+      ...tier,
+      ...(to !== undefined ? { to_kwh: to } : {}),
+      energy: amount,
+      value: amount * tier.price,
+    };
+  });
 }
 
 export function displayName(name: string | undefined, localizedTitle: string): string {
@@ -581,7 +616,9 @@ function discountedPaybackDate(
       0,
     );
     const own =
-      Math.max(0, day.selfConsumption - individualEnergy) * config.electricity_price * factor;
+      Math.max(0, day.selfConsumption - individualEnergy) *
+      (config.electricity_price ?? 0) *
+      factor;
     const exported = day.exported * config.feed_in_tariff * discountFactor(date, start, rate);
     regularValue += own;
     let individualValue = 0;
@@ -617,7 +654,7 @@ function discountedPaybackDate(
             0,
           ),
       ) *
-        config.electricity_price +
+        (config.electricity_price ?? 0) +
       (config.individual_consumers ?? []).reduce(
         (total, consumer) =>
           total + (day.individualConsumers?.[consumer.entity] ?? 0) * consumer.value_per_kwh,
@@ -638,6 +675,143 @@ function discountedPaybackDate(
       return { regularValue, individualValues, exportValue, paybackDate: new Date(forecastDay) };
   }
   return { regularValue, individualValues, exportValue };
+}
+
+/** Projects energy first so each future kWh receives the price of its own tier. */
+function tieredPayback(
+  config: PVPaybackCardConfig,
+  tiers: ElectricityPriceTier[],
+  own: number,
+  regularEnergy: number,
+  exported: number,
+  consumers: IndividualConsumerContribution[],
+  now: Date,
+  location?: { latitude?: number; longitude?: number },
+  historicalDays?: DailyEnergy[],
+): Pick<
+  Calculation,
+  "ownValue" | "exportValue" | "individualConsumers" | "electricityPriceTiers" | "paybackDate"
+> {
+  const contributions = electricityTierContributions(tiers, regularEnergy);
+  const rate = appliesAnnualDiscount(config) ? (config.annual_discount_rate ?? 0) : 0;
+  const individualConsumers = consumers.map((consumer) => ({
+    ...consumer,
+    value: consumer.energy * consumer.value_per_kwh,
+  }));
+  let exportValue = exported * config.feed_in_tariff;
+  const nominalBenefit =
+    contributions.reduce((sum, tier) => sum + tier.value, 0) +
+    individualConsumers.reduce((sum, consumer) => sum + consumer.value, 0) +
+    exportValue;
+  let accumulated = nominalBenefit;
+  let historicalPaybackDate: Date | undefined;
+  const start = new Date(`${config.start_date}T00:00:00`);
+  const tolerance = Math.max(1e-9, config.investment_cost * Number.EPSILON * 16);
+
+  if (rate > 0 || nominalBenefit >= config.investment_cost) {
+    const days = distributeHistoricalEnergy(
+      config,
+      own,
+      exported,
+      now,
+      location,
+      historicalDays,
+      consumers,
+    );
+    // Independent sensor histories can differ in timing. Preserve the regular counter total.
+    const regularDays = days.map((day) =>
+      Math.max(
+        0,
+        day.selfConsumption -
+          consumers.reduce(
+            (sum, consumer) => sum + (day.individualConsumers?.[consumer.entity] ?? 0),
+            0,
+          ),
+      ),
+    );
+    const regularSum = regularDays.reduce((sum, energy) => sum + energy, 0);
+    if (rate > 0) {
+      contributions.forEach((tier) => {
+        tier.value = 0;
+      });
+      individualConsumers.forEach((consumer) => {
+        consumer.value = 0;
+      });
+      exportValue = 0;
+    }
+    let position = 0;
+    let historicalBenefit = 0;
+    days.forEach((day, index) => {
+      const date = new Date(`${day.date}T00:00:00`);
+      const factor = discountFactor(date, start, rate);
+      const energy = regularSum > 0 ? (regularDays[index] * regularEnergy) / regularSum : 0;
+      const values = electricityTierContributions(tiers, energy, position);
+      position += energy;
+      let benefit = values.reduce((sum, tier) => sum + tier.value, 0) * factor;
+      if (rate > 0)
+        values.forEach((tier, tierIndex) => {
+          contributions[tierIndex].value += tier.value * factor;
+        });
+      for (const consumer of individualConsumers) {
+        const value =
+          (day.individualConsumers?.[consumer.entity] ?? 0) * consumer.value_per_kwh * factor;
+        benefit += value;
+        if (rate > 0) consumer.value += value;
+      }
+      const dayExportValue = day.exported * config.feed_in_tariff * factor;
+      benefit += dayExportValue;
+      if (rate > 0) exportValue += dayExportValue;
+      historicalBenefit += benefit;
+      if (!historicalPaybackDate && historicalBenefit >= config.investment_cost - tolerance)
+        historicalPaybackDate = date;
+    });
+    if (rate > 0) accumulated = historicalBenefit;
+  }
+
+  const result = {
+    ownValue:
+      contributions.reduce((sum, tier) => sum + tier.value, 0) +
+      individualConsumers.reduce((sum, consumer) => sum + consumer.value, 0),
+    exportValue,
+    individualConsumers,
+    electricityPriceTiers: contributions,
+    paybackDate: historicalPaybackDate,
+  };
+  if (
+    historicalPaybackDate ||
+    Number.isNaN(start.getTime()) ||
+    !Number.isFinite(now.getTime()) ||
+    start > now
+  )
+    return result;
+
+  const seasonal =
+    config.use_location_seasonality && validLocation(location?.latitude, location?.longitude);
+  const observedWeight = seasonal
+    ? distributionWeights(config, start, now, location).reduce((sum, day) => sum + day.weight, 0)
+    : Math.max(1, (now.getTime() - start.getTime()) / 86_400_000);
+  if (observedWeight <= 0) return result;
+  const regularPerWeight = regularEnergy / observedWeight;
+  const otherPerWeight =
+    (consumers.reduce((sum, consumer) => sum + consumer.energy * consumer.value_per_kwh, 0) +
+      exported * config.feed_in_tariff) /
+    observedWeight;
+  let position = regularEnergy;
+  const day = calendarDay(now);
+  for (let offset = 0; offset < MAXIMUM_FORECAST_DAYS; offset += 1) {
+    day.setDate(day.getDate() + 1);
+    const weight = seasonal ? solarPotentialWeight(day, location!.latitude!) : 1;
+    const energy = regularPerWeight * weight;
+    const regularValue = electricityTierContributions(tiers, energy, position).reduce(
+      (sum, tier) => sum + tier.value,
+      0,
+    );
+    position += energy;
+    accumulated += (regularValue + otherPerWeight * weight) * discountFactor(day, start, rate);
+    if (accumulated >= config.investment_cost - tolerance)
+      return { ...result, paybackDate: new Date(day) };
+  }
+  return result;
 }
 
 export function calculatePayback(
@@ -667,7 +841,31 @@ export function calculatePayback(
   const individualEnergy = individualConsumers.reduce((sum, consumer) => sum + consumer.energy, 0);
   const regularSelfConsumption = Math.max(0, own - individualEnergy);
   const individualConsumptionExceedsTotal = individualEnergy > own;
-  const nominalRegularValue = regularSelfConsumption * config.electricity_price;
+  if (config.electricity_pricing?.mode === "tiers") {
+    const tiered = tieredPayback(
+      config,
+      config.electricity_pricing.tiers,
+      own,
+      regularSelfConsumption,
+      exportEnergy,
+      individualConsumers,
+      now,
+      location,
+      historicalDays,
+    );
+    const benefit = tiered.ownValue + tiered.exportValue;
+    return {
+      selfConsumption: own,
+      regularSelfConsumption,
+      individualConsumptionExceedsTotal,
+      exported: exportEnergy,
+      ...tiered,
+      benefit,
+      annualReturn: calculateAnnualReturn(config.start_date, config.investment_cost, benefit, now),
+      progress: Math.min(100, (benefit / config.investment_cost) * 100),
+    };
+  }
+  const nominalRegularValue = regularSelfConsumption * (config.electricity_price ?? 0);
   const nominalIndividualConsumers = individualConsumers.map((consumer) => ({
     ...consumer,
     value: consumer.energy * consumer.value_per_kwh,
@@ -912,6 +1110,31 @@ export function chooseEnergyValue(
     : { cached: false, regression: false };
 }
 
+export function electricityPricingError(
+  pricing: unknown,
+): "mode" | "tiers" | "from_kwh" | "price" | undefined {
+  if (pricing === undefined) return undefined;
+  if (!pricing || typeof pricing !== "object" || Array.isArray(pricing)) return "mode";
+  const candidate = pricing as { mode?: unknown; tiers?: unknown };
+  if (candidate.mode === "fixed") return undefined;
+  if (candidate.mode !== "tiers") return "mode";
+  if (!Array.isArray(candidate.tiers) || candidate.tiers.length === 0) return "tiers";
+  let previous = -1;
+  for (const [index, rawTier] of candidate.tiers.entries()) {
+    if (!rawTier || typeof rawTier !== "object" || Array.isArray(rawTier)) return "tiers";
+    const tier = rawTier as ElectricityPriceTier;
+    if (
+      !Number.isFinite(tier.from_kwh) ||
+      tier.from_kwh < 0 ||
+      (index === 0 ? tier.from_kwh !== 0 : tier.from_kwh <= previous)
+    )
+      return "from_kwh";
+    if (!Number.isFinite(tier.price) || tier.price < 0) return "price";
+    previous = tier.from_kwh;
+  }
+  return undefined;
+}
+
 export function validConfig(config: PVPaybackCardConfig): string | undefined {
   if (config.display_style !== undefined && !["full", "compact"].includes(config.display_style))
     return "display_style";
@@ -927,7 +1150,14 @@ export function validConfig(config: PVPaybackCardConfig): string | undefined {
     return "payback_date_relative_reference";
   if (!config.start_date || Number.isNaN(new Date(`${config.start_date}T00:00:00`).getTime()))
     return "start_date";
-  for (const key of ["investment_cost", "electricity_price", "feed_in_tariff"] as const) {
+  const pricingError = electricityPricingError(config.electricity_pricing);
+  if (pricingError) return `electricity_pricing.${pricingError}`;
+  if (
+    config.electricity_pricing?.mode !== "tiers" &&
+    (!Number.isFinite(config.electricity_price) || config.electricity_price! < 0)
+  )
+    return "electricity_price";
+  for (const key of ["investment_cost", "feed_in_tariff"] as const) {
     if (!Number.isFinite(config[key]) || config[key] < 0) return key;
   }
   if (config.investment_cost <= 0) return "investment_cost";

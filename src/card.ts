@@ -52,6 +52,7 @@ export class PVPaybackCard extends LitElement {
     _config: { state: true },
     _scenarioDialogOpen: { state: true },
     _individualConsumersDialogOpen: { state: true },
+    _priceTiersDialogOpen: { state: true },
     _contributionTooltipOpen: { state: true },
     _warningDialogMessage: { state: true },
   };
@@ -59,6 +60,7 @@ export class PVPaybackCard extends LitElement {
   declare _config?: PVPaybackCardConfig;
   declare _scenarioDialogOpen: boolean;
   declare _individualConsumersDialogOpen: boolean;
+  declare _priceTiersDialogOpen: boolean;
   declare _contributionTooltipOpen: boolean;
   declare _warningDialogMessage?: string;
 
@@ -66,6 +68,7 @@ export class PVPaybackCard extends LitElement {
     super();
     this._scenarioDialogOpen = false;
     this._individualConsumersDialogOpen = false;
+    this._priceTiersDialogOpen = false;
     this._contributionTooltipOpen = false;
   }
 
@@ -98,6 +101,7 @@ export class PVPaybackCard extends LitElement {
     this._config = withDisplayDefaults(config);
     this._contributionTooltipOpen = false;
     this._individualConsumersDialogOpen = false;
+    this._priceTiersDialogOpen = false;
     this._historicalStatistics = undefined;
     this._historicalStatisticsKey = undefined;
     this._historyRecoveryKey = undefined;
@@ -350,10 +354,10 @@ export class PVPaybackCard extends LitElement {
       maximumFractionDigits,
     }).format(value);
   }
-  private formatEnergy(value: number): string {
+  private formatEnergy(value: number, maximumFractionDigits = 0): string {
     return (
       new Intl.NumberFormat(this._config?.locale ?? this.hass?.locale?.language, {
-        maximumFractionDigits: 0,
+        maximumFractionDigits,
       }).format(value) + " kWh"
     );
   }
@@ -442,6 +446,53 @@ export class PVPaybackCard extends LitElement {
       <ha-button slot="primaryAction" @click=${this.closeIndividualConsumersDialog}
         >${t.close}</ha-button
       >
+    </ha-dialog>`;
+  }
+
+  private openPriceTiersDialog(): void {
+    this._priceTiersDialogOpen = true;
+  }
+
+  private closePriceTiersDialog(): void {
+    this._priceTiersDialogOpen = false;
+  }
+
+  private renderPriceTiersDialog(calculation: Calculation): TemplateResult {
+    const t = this.text();
+    const discounted =
+      appliesAnnualDiscount(this._config!) && (this._config?.annual_discount_rate ?? 0) > 0;
+    return html`<ha-dialog
+      .open=${this._priceTiersDialogOpen}
+      .heading=${t.priceTiers}
+      @closed=${this.closePriceTiersDialog}
+    >
+      <p>${t.priceTiersDescription}</p>
+      <p>
+        ${t.regularOwn}:
+        <strong>${this.formatEnergy(calculation.regularSelfConsumption, 3)}</strong>
+      </p>
+      ${discounted ? html`<p>${t.priceTiersDiscounted}</p>` : nothing}
+      <ul class="price-tiers-dialog">
+        ${(calculation.electricityPriceTiers ?? []).map((tier) => {
+          const current =
+            calculation.regularSelfConsumption >= tier.from_kwh &&
+            (tier.to_kwh === undefined || calculation.regularSelfConsumption < tier.to_kwh);
+          return html`<li class="price-tier-row ${current ? "current-tier" : ""}">
+            <div>
+              ${t.tierFrom} ${this.formatEnergy(tier.from_kwh, 20)}
+              ${tier.to_kwh === undefined ? html` · ${t.tierUnlimited}` : html`${t.tierUntil} ${this.formatEnergy(tier.to_kwh, 20)}`}
+              ${current ? html`<span class="current-tier-label">${t.tierCurrent}</span>` : nothing}
+            </div>
+            <div class="price-tier-values">
+              <span
+                >${this.formatEnergy(tier.energy, 3)} · ${this.formatMoney(tier.price, 4)}/kWh</span
+              >
+              <strong>${this.formatMoney(tier.value, 2)}</strong>
+            </div>
+          </li>`;
+        })}
+      </ul>
+      <ha-button slot="primaryAction" @click=${this.closePriceTiersDialog}>${t.close}</ha-button>
     </ha-dialog>`;
   }
 
@@ -711,7 +762,8 @@ export class PVPaybackCard extends LitElement {
         ? {
             cached: false,
             issueKey: "projection:no-positive-benefit",
-            warning: t.noProjection,
+            warning:
+              config.electricity_pricing?.mode === "tiers" ? t.noTierProjection : t.noProjection,
           }
         : undefined;
     warningReadings = this.persistentWarningReadings([
@@ -763,7 +815,9 @@ export class PVPaybackCard extends LitElement {
     const projectionWarning = warningReadings.some(
       (reading) => reading.issueKey === "projection:no-positive-benefit",
     )
-      ? t.noProjection
+      ? config.electricity_pricing?.mode === "tiers"
+        ? t.noTierProjection
+        : t.noProjection
       : undefined;
     const plausibilityWarning = calc.individualConsumptionExceedsTotal
       ? t.individualConsumersExceedSelfConsumption
@@ -904,6 +958,17 @@ export class PVPaybackCard extends LitElement {
                       >
                     </button>
                     ${
+                      calc.electricityPriceTiers
+                        ? html`<button
+                            class="price-tiers-link"
+                            type="button"
+                            @click=${this.openPriceTiersDialog}
+                          >
+                            ${t.priceTiers}
+                          </button>`
+                        : nothing
+                    }
+                    ${
                       calc.individualConsumers.length > 0
                         ? html`<button
                             class="individual-consumers-link"
@@ -967,6 +1032,7 @@ export class PVPaybackCard extends LitElement {
           ? this.renderIndividualConsumersDialog(calc)
           : nothing
       }
+      ${this._priceTiersDialogOpen && calc.electricityPriceTiers ? this.renderPriceTiersDialog(calc) : nothing}
       ${this.renderWarningDialog()}`;
   }
 

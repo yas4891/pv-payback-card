@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.9.0 - 2026-10-27
+
+- You can now assign different electricity prices to cumulative self-consumption tiers after subtracting individual consumers.
+- You can now configure quantity tiers in the visual editor with inline validation and an unlimited final tier.
+- Payback forecasts now account for upcoming quantity tiers across linear, seasonal, and discounted scenarios.
+- You can now inspect each tier's energy, price, and savings from the self-consumption breakdown.
+
 ## 0.8.0 - 2026-10-05
 
 - You can now compare the annual return below each scenario's Benefit to date amount.

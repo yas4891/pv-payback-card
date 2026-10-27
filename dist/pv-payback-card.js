@@ -1,5 +1,5 @@
-const Wt = 18300;
-class Ue extends Map {
+const Bt = 18300;
+class He extends Map {
   constructor(e = 20) {
     super(), this.maximumEntries = e;
   }
@@ -17,15 +17,15 @@ class Ue extends Map {
     return this;
   }
 }
-const ve = new Ue(), be = new Ue();
-function J(n) {
+const Se = new He(), Ae = new He();
+function Z(n) {
   return n === "Wh" || n === "kWh" || n === "MWh";
 }
-function de(n, e) {
-  if (!(!Number.isFinite(n) || !J(e)))
+function fe(n, e) {
+  if (!(!Number.isFinite(n) || !Z(e)))
     return e === "Wh" ? n / 1e3 : e === "MWh" ? n * 1e3 : n;
 }
-function Ye(n) {
+function tt(n) {
   return {
     ...n,
     display_style: n.display_style ?? "full",
@@ -42,141 +42,153 @@ function Ye(n) {
     apply_annual_discount: n.apply_annual_discount ?? n.use_historical_statistics ?? !1
   };
 }
-function he(n) {
+function te(n) {
   return n.apply_annual_discount ?? n.use_historical_statistics ?? !1;
 }
-function $e(n, e) {
+function _e(n, e, t = 0) {
+  const i = t + Math.max(0, e);
+  return n.map((r, s) => {
+    const o = n[s + 1]?.from_kwh, a = Math.max(0, Math.min(i, o ?? i) - Math.max(t, r.from_kwh));
+    return {
+      ...r,
+      ...o !== void 0 ? { to_kwh: o } : {},
+      energy: a,
+      value: a * r.price
+    };
+  });
+}
+function Ee(n, e) {
   return !n || n === "PV-Amortisation" || n === "PV payback" ? e : n;
 }
-function Le(n, e, t, i) {
+function it(n, e, t, i) {
   if (t <= 0 || n > e) return;
-  const a = Math.max(1, (e.getTime() - n.getTime()) / 864e5);
-  return new Date(n.getTime() + i / t * a * 864e5);
+  const r = Math.max(1, (e.getTime() - n.getTime()) / 864e5);
+  return new Date(n.getTime() + i / t * r * 864e5);
 }
-function D(n) {
+function T(n) {
   return new Date(n.getFullYear(), n.getMonth(), n.getDate());
 }
-function we(n, e, t, i) {
-  const a = /^(\d{4})-(\d{2})-(\d{2})$/.exec(n), s = /* @__PURE__ */ new Date(`${n}T00:00:00`);
-  if (!a || Number.isNaN(s.getTime()) || s.getFullYear() !== Number(a[1]) || s.getMonth() !== Number(a[2]) - 1 || s.getDate() !== Number(a[3]) || !Number.isFinite(i.getTime()) || !Number.isFinite(e) || e <= 0 || !Number.isFinite(t))
+function me(n, e, t, i) {
+  const r = /^(\d{4})-(\d{2})-(\d{2})$/.exec(n), s = /* @__PURE__ */ new Date(`${n}T00:00:00`);
+  if (!r || Number.isNaN(s.getTime()) || s.getFullYear() !== Number(r[1]) || s.getMonth() !== Number(r[2]) - 1 || s.getDate() !== Number(r[3]) || !Number.isFinite(i.getTime()) || !Number.isFinite(e) || e <= 0 || !Number.isFinite(t))
     return;
-  const o = D(s), r = D(i), l = (Date.UTC(r.getFullYear(), r.getMonth(), r.getDate()) - Date.UTC(o.getFullYear(), o.getMonth(), o.getDate())) / 864e5;
-  if (!Number.isFinite(l) || l <= 0) return;
-  const c = t / e / (l / 365.2425) * 100;
-  return Number.isFinite(c) ? c : void 0;
+  const o = T(s), a = T(i), c = (Date.UTC(a.getFullYear(), a.getMonth(), a.getDate()) - Date.UTC(o.getFullYear(), o.getMonth(), o.getDate())) / 864e5;
+  if (!Number.isFinite(c) || c <= 0) return;
+  const l = t / e / (c / 365.2425) * 100;
+  return Number.isFinite(l) ? l : void 0;
 }
-function qe(n, e) {
-  const t = D(n), i = D(e), a = Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()), s = Date.UTC(i.getFullYear(), i.getMonth(), i.getDate());
-  if (s < a) throw new RangeError("End date must not precede start date.");
-  const o = (l) => {
-    const c = new Date(Date.UTC(t.getFullYear(), t.getMonth() + l, 1)), d = c.getUTCFullYear(), u = c.getUTCMonth(), h = new Date(Date.UTC(d, u + 1, 0)).getUTCDate();
+function nt(n, e) {
+  const t = T(n), i = T(e), r = Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()), s = Date.UTC(i.getFullYear(), i.getMonth(), i.getDate());
+  if (s < r) throw new RangeError("End date must not precede start date.");
+  const o = (c) => {
+    const l = new Date(Date.UTC(t.getFullYear(), t.getMonth() + c, 1)), d = l.getUTCFullYear(), u = l.getUTCMonth(), h = new Date(Date.UTC(d, u + 1, 0)).getUTCDate();
     return Date.UTC(d, u, Math.min(t.getDate(), h));
   };
-  let r = (i.getFullYear() - t.getFullYear()) * 12 + i.getMonth() - t.getMonth();
-  return o(r) > s && (r -= 1), {
-    years: Math.floor(r / 12),
-    months: r % 12,
-    days: Math.round((s - o(r)) / 864e5)
+  let a = (i.getFullYear() - t.getFullYear()) * 12 + i.getMonth() - t.getMonth();
+  return o(a) > s && (a -= 1), {
+    years: Math.floor(a / 12),
+    months: a % 12,
+    days: Math.round((s - o(a)) / 864e5)
   };
 }
-function z(n, e) {
-  const t = new Date(n.getFullYear(), 0, 0), i = Math.round((D(n).getTime() - t.getTime()) / 864e5), a = e * Math.PI / 180, s = 0.409 * Math.sin(2 * Math.PI * i / 365 - 1.39), o = -Math.tan(a) * Math.tan(s), r = Math.acos(Math.max(-1, Math.min(1, o))), l = r * Math.sin(a) * Math.sin(s) + Math.cos(a) * Math.cos(s) * Math.sin(r);
-  return Math.max(0, l);
+function H(n, e) {
+  const t = new Date(n.getFullYear(), 0, 0), i = Math.round((T(n).getTime() - t.getTime()) / 864e5), r = e * Math.PI / 180, s = 0.409 * Math.sin(2 * Math.PI * i / 365 - 1.39), o = -Math.tan(r) * Math.tan(s), a = Math.acos(Math.max(-1, Math.min(1, o))), c = a * Math.sin(r) * Math.sin(s) + Math.cos(r) * Math.cos(s) * Math.sin(a);
+  return Math.max(0, c);
 }
-function Je(n, e, t, i, a) {
+function rt(n, e, t, i, r) {
   const s = /* @__PURE__ */ new Date(`${n}T00:00:00`);
-  if (Number.isNaN(s.getTime()) || !Number.isFinite(e.getTime()) || !Number.isFinite(t) || t <= 0 || !Number.isFinite(i) || i <= 0 || !Number.isFinite(a) || a < -90 || a > 90 || s > e)
+  if (Number.isNaN(s.getTime()) || !Number.isFinite(e.getTime()) || !Number.isFinite(t) || t <= 0 || !Number.isFinite(i) || i <= 0 || !Number.isFinite(r) || r < -90 || r > 90 || s > e)
     return;
-  const o = D(e);
-  let r = 0;
-  for (let h = D(s); h <= o; h.setDate(h.getDate() + 1))
-    r += z(h, a);
-  if (!Number.isFinite(r) || r <= 0) return;
-  const l = t / r, c = Math.max(1e-9, i * Number.EPSILON * 16);
+  const o = T(e);
+  let a = 0;
+  for (let h = T(s); h <= o; h.setDate(h.getDate() + 1))
+    a += H(h, r);
+  if (!Number.isFinite(a) || a <= 0) return;
+  const c = t / a, l = Math.max(1e-9, i * Number.EPSILON * 16);
   if (t >= i) {
     let h = 0;
-    for (let b = D(s); b <= o; b.setDate(b.getDate() + 1))
-      if (h += z(b, a) * l, h >= i - c) return new Date(b);
+    for (let w = T(s); w <= o; w.setDate(w.getDate() + 1))
+      if (h += H(w, r) * c, h >= i - l) return new Date(w);
     return;
   }
   let d = t;
   const u = new Date(o);
   for (let h = 0; h < 18300; h += 1) {
-    if (d >= i - c) return new Date(u);
-    u.setDate(u.getDate() + 1), d += z(u, a) * l;
+    if (d >= i - l) return new Date(u);
+    u.setDate(u.getDate() + 1), d += H(u, r) * c;
   }
 }
 function se(n, e) {
   return typeof n == "number" && Number.isFinite(n) && n >= -90 && n <= 90 && typeof e == "number" && Number.isFinite(e) && e >= -180 && e <= 180;
 }
-function M(n) {
+function U(n) {
   return [
     n.getFullYear(),
     String(n.getMonth() + 1).padStart(2, "0"),
     String(n.getDate()).padStart(2, "0")
   ].join("-");
 }
-function ce(n, e, t) {
+function Q(n, e, t) {
   const i = Math.max(
     0,
-    (D(n).getTime() - D(e).getTime()) / 864e5
+    (T(n).getTime() - T(e).getTime()) / 864e5
   );
   return 1 / (1 + t / 100) ** (i / 365.2425);
 }
-function Ze(n) {
+function st(n) {
   const e = n.start ?? n.start_time;
   if (typeof e == "number")
-    return !Number.isFinite(e) || Number.isNaN(new Date(e).getTime()) ? void 0 : M(new Date(e));
+    return !Number.isFinite(e) || Number.isNaN(new Date(e).getTime()) ? void 0 : U(new Date(e));
   if (!(typeof e != "string" || Number.isNaN(new Date(e).getTime())))
     return e.slice(0, 10);
 }
-function te(n) {
+function oe(n) {
   const e = /* @__PURE__ */ new Map();
   let t;
   for (const i of n ?? []) {
-    const a = Ze(i), s = typeof i.sum == "number" ? i.sum : Number.NaN;
-    if (!a || !Number.isFinite(s)) {
+    const r = st(i), s = typeof i.sum == "number" ? i.sum : Number.NaN;
+    if (!r || !Number.isFinite(s)) {
       t = void 0;
       continue;
     }
     if (t !== void 0) {
       const o = s - t;
-      o >= 0 && e.set(a, o);
+      o >= 0 && e.set(r, o);
     }
     t = s;
   }
   return e;
 }
-function xe(n, e) {
-  const t = te(e?.[n.export_energy_entity]), i = n.self_consumption_entity ? te(e?.[n.self_consumption_entity]) : void 0, a = n.production_energy_entity ? te(e?.[n.production_energy_entity]) : void 0, s = new Map(
-    (n.individual_consumers ?? []).map((r) => [
-      r.entity,
-      te(e?.[r.entity])
+function Ce(n, e) {
+  const t = oe(e?.[n.export_energy_entity]), i = n.self_consumption_entity ? oe(e?.[n.self_consumption_entity]) : void 0, r = n.production_energy_entity ? oe(e?.[n.production_energy_entity]) : void 0, s = new Map(
+    (n.individual_consumers ?? []).map((a) => [
+      a.entity,
+      oe(e?.[a.entity])
     ])
   );
   return [.../* @__PURE__ */ new Set([
     ...t.keys(),
     ...i?.keys() ?? [],
-    ...a?.keys() ?? []
-  ])].sort().flatMap((r) => {
-    const l = t.get(r);
-    if (l === void 0) return [];
-    const c = i ? i.get(r) : a?.get(r) === void 0 ? void 0 : Math.max(0, a.get(r) - l);
-    return c === void 0 || !Number.isFinite(c) || c < 0 ? [] : [
+    ...r?.keys() ?? []
+  ])].sort().flatMap((a) => {
+    const c = t.get(a);
+    if (c === void 0) return [];
+    const l = i ? i.get(a) : r?.get(a) === void 0 ? void 0 : Math.max(0, r.get(a) - c);
+    return l === void 0 || !Number.isFinite(l) || l < 0 ? [] : [
       {
-        date: r,
-        selfConsumption: c,
-        exported: l,
+        date: a,
+        selfConsumption: l,
+        exported: c,
         ...s.size > 0 ? {
           individualConsumers: Object.fromEntries(
-            [...s].map(([d, u]) => [d, u.get(r) ?? 0])
+            [...s].map(([d, u]) => [d, u.get(a) ?? 0])
           )
         } : {}
       }
     ];
   });
 }
-function Fe(n, e) {
+function Be(n, e) {
   const t = n.self_consumption_entity ? ["direct", n.self_consumption_entity, n.export_energy_entity] : ["derived", n.production_energy_entity, n.export_energy_entity];
   return JSON.stringify([
     t,
@@ -185,23 +197,23 @@ function Fe(n, e) {
     e
   ]);
 }
-function Ge(n, e, t = /* @__PURE__ */ new Date()) {
-  if (!n.callWS || !he(e) || (e.annual_discount_rate ?? 0) <= 0)
+function at(n, e, t = /* @__PURE__ */ new Date()) {
+  if (!n.callWS || !te(e) || (e.annual_discount_rate ?? 0) <= 0)
     return;
   const i = /* @__PURE__ */ new Date(`${e.start_date}T00:00:00`);
   if (Number.isNaN(i.getTime()) || Number.isNaN(t.getTime())) return;
-  const a = D(i);
-  a.setDate(a.getDate() - 1);
-  const s = D(t), o = D(t);
+  const r = T(i);
+  r.setDate(r.getDate() - 1);
+  const s = T(t), o = T(t);
   o.setDate(o.getDate() - 1);
-  const r = M(o), l = Fe(e, r), c = ve.get(l);
-  if (c) return c;
+  const a = U(o), c = Be(e, a), l = Se.get(c);
+  if (l) return l;
   const d = e.self_consumption_entity ? [e.self_consumption_entity, e.export_energy_entity] : [e.production_energy_entity, e.export_energy_entity];
   d.push(...(e.individual_consumers ?? []).map((h) => h.entity));
   const u = n.callWS({
     type: "recorder/statistics_during_period",
-    start_time: `${M(a)}T00:00:00`,
-    end_time: `${M(s)}T00:00:00`,
+    start_time: `${U(r)}T00:00:00`,
+    end_time: `${U(s)}T00:00:00`,
     statistic_ids: d,
     period: "day",
     types: ["sum"]
@@ -209,189 +221,286 @@ function Ge(n, e, t = /* @__PURE__ */ new Date()) {
     (h) => h && typeof h == "object" ? h : void 0
   ).catch(() => {
   });
-  return ve.set(l, u), u;
+  return Se.set(c, u), u;
 }
-function Xe(n, e, t, i) {
-  const a = n.use_location_seasonality && se(i?.latitude, i?.longitude), s = [];
-  for (let r = D(e); r <= D(t); r.setDate(r.getDate() + 1))
+function Ke(n, e, t, i) {
+  const r = n.use_location_seasonality && se(i?.latitude, i?.longitude), s = [];
+  for (let a = T(e); a <= T(t); a.setDate(a.getDate() + 1))
     s.push({
-      date: new Date(r),
-      weight: a ? z(r, i.latitude) : 1
+      date: new Date(a),
+      weight: r ? H(a, i.latitude) : 1
     });
-  return s.reduce((r, l) => r + l.weight, 0) > 0 ? s : s.map((r) => ({ ...r, weight: 1 }));
+  return s.reduce((a, c) => a + c.weight, 0) > 0 ? s : s.map((a) => ({ ...a, weight: 1 }));
 }
-function Qe(n, e, t, i, a, s, o = []) {
-  const r = /* @__PURE__ */ new Date(`${n.start_date}T00:00:00`);
-  if (Number.isNaN(r.getTime()) || r > i) return [];
-  const l = Xe(n, r, i, a), c = new Map((s ?? []).map((v) => [v.date, v])), d = (v, $) => {
-    const m = l.map(
-      ({ date: g }) => Math.max(0, c.get(M(g))?.[$] ?? 0)
-    ), w = m.reduce((g, S) => g + S, 0), k = l.reduce(
-      (g, S, E) => g + (m[E] > 0 ? 0 : S.weight),
+function Ye(n, e, t, i, r, s, o = []) {
+  const a = /* @__PURE__ */ new Date(`${n.start_date}T00:00:00`);
+  if (Number.isNaN(a.getTime()) || a > i) return [];
+  const c = Ke(n, a, i, r), l = new Map((s ?? []).map((b) => [b.date, b])), d = (b, $) => {
+    const f = c.map(
+      ({ date: v }) => Math.max(0, l.get(U(v))?.[$] ?? 0)
+    ), x = f.reduce((v, A) => v + A, 0), D = c.reduce(
+      (v, A, M) => v + (f[M] > 0 ? 0 : A.weight),
       0
-    ), p = l.map((g, S) => w > 0 && m[S] > 0 ? m[S] : k > 0 ? v * g.weight / k : 0), x = p.reduce((g, S) => g + S, 0);
-    return x > 0 ? p.map((g) => g * v / x) : p;
-  }, u = d(Math.max(0, e), "selfConsumption"), h = d(Math.max(0, t), "exported"), b = new Map(
-    o.map((v) => {
-      const $ = l.map(
-        ({ date: x }) => Math.max(0, c.get(M(x))?.individualConsumers?.[v.entity] ?? 0)
-      ), m = $.reduce((x, g) => x + g, 0), w = l.reduce(
-        (x, g, S) => x + ($[S] > 0 ? 0 : g.weight),
+    ), p = c.map((v, A) => x > 0 && f[A] > 0 ? f[A] : D > 0 ? b * v.weight / D : 0), k = p.reduce((v, A) => v + A, 0);
+    return k > 0 ? p.map((v) => v * b / k) : p;
+  }, u = d(Math.max(0, e), "selfConsumption"), h = d(Math.max(0, t), "exported"), w = new Map(
+    o.map((b) => {
+      const $ = c.map(
+        ({ date: k }) => Math.max(0, l.get(U(k))?.individualConsumers?.[b.entity] ?? 0)
+      ), f = $.reduce((k, v) => k + v, 0), x = c.reduce(
+        (k, v, A) => k + ($[A] > 0 ? 0 : v.weight),
         0
-      ), k = l.map((x, g) => m > 0 && $[g] > 0 ? $[g] : w > 0 ? v.energy * x.weight / w : 0), p = k.reduce((x, g) => x + g, 0);
+      ), D = c.map((k, v) => f > 0 && $[v] > 0 ? $[v] : x > 0 ? b.energy * k.weight / x : 0), p = D.reduce((k, v) => k + v, 0);
       return [
-        v.entity,
-        p > 0 ? k.map((x) => x * v.energy / p) : k
+        b.entity,
+        p > 0 ? D.map((k) => k * b.energy / p) : D
       ];
     })
   );
-  return l.map((v, $) => ({
-    date: M(v.date),
+  return c.map((b, $) => ({
+    date: U(b.date),
     selfConsumption: u[$],
     exported: h[$],
     individualConsumers: Object.fromEntries(
-      [...b].map(([m, w]) => [m, w[$]])
+      [...w].map(([f, x]) => [f, x[$]])
     )
   }));
 }
-function et(n, e, t, i) {
-  const a = /* @__PURE__ */ new Date(`${n.start_date}T00:00:00`), s = n.annual_discount_rate ?? 0;
+function ot(n, e, t, i) {
+  const r = /* @__PURE__ */ new Date(`${n.start_date}T00:00:00`), s = n.annual_discount_rate ?? 0;
   let o = 0;
-  const r = {};
-  let l = 0, c = 0, d;
-  for (const m of t) {
-    const w = /* @__PURE__ */ new Date(`${m.date}T00:00:00`), k = ce(w, a, s), p = (n.individual_consumers ?? []).reduce(
-      (E, T) => E + (m.individualConsumers?.[T.entity] ?? 0),
+  const a = {};
+  let c = 0, l = 0, d;
+  for (const f of t) {
+    const x = /* @__PURE__ */ new Date(`${f.date}T00:00:00`), D = Q(x, r, s), p = (n.individual_consumers ?? []).reduce(
+      (M, P) => M + (f.individualConsumers?.[P.entity] ?? 0),
       0
-    ), x = Math.max(0, m.selfConsumption - p) * n.electricity_price * k, g = m.exported * n.feed_in_tariff * ce(w, a, s);
-    o += x;
-    let S = 0;
-    for (const E of n.individual_consumers ?? []) {
-      const T = (m.individualConsumers?.[E.entity] ?? 0) * E.value_per_kwh * k;
-      r[E.entity] = (r[E.entity] ?? 0) + T, S += T;
+    ), k = Math.max(0, f.selfConsumption - p) * (n.electricity_price ?? 0) * D, v = f.exported * n.feed_in_tariff * Q(x, r, s);
+    o += k;
+    let A = 0;
+    for (const M of n.individual_consumers ?? []) {
+      const P = (f.individualConsumers?.[M.entity] ?? 0) * M.value_per_kwh * D;
+      a[M.entity] = (a[M.entity] ?? 0) + P, A += P;
     }
-    l += g, c += x + S + g, !d && c >= n.investment_cost && (d = w);
+    c += v, l += k + A + v, !d && l >= n.investment_cost && (d = x);
   }
   if (d)
-    return { regularValue: o, individualValues: r, exportValue: l, paybackDate: d };
+    return { regularValue: o, individualValues: a, exportValue: c, paybackDate: d };
   const u = n.use_location_seasonality && se(i?.latitude, i?.longitude), h = t.reduce(
-    (m, w) => m + (u ? z(/* @__PURE__ */ new Date(`${w.date}T00:00:00`), i.latitude) : 1),
+    (f, x) => f + (u ? H(/* @__PURE__ */ new Date(`${x.date}T00:00:00`), i.latitude) : 1),
     0
-  ), b = t.reduce(
-    (m, w) => m + Math.max(
+  ), w = t.reduce(
+    (f, x) => f + Math.max(
       0,
-      w.selfConsumption - (n.individual_consumers ?? []).reduce(
-        (k, p) => k + (w.individualConsumers?.[p.entity] ?? 0),
+      x.selfConsumption - (n.individual_consumers ?? []).reduce(
+        (D, p) => D + (x.individualConsumers?.[p.entity] ?? 0),
         0
       )
-    ) * n.electricity_price + (n.individual_consumers ?? []).reduce(
-      (k, p) => k + (w.individualConsumers?.[p.entity] ?? 0) * p.value_per_kwh,
+    ) * (n.electricity_price ?? 0) + (n.individual_consumers ?? []).reduce(
+      (D, p) => D + (x.individualConsumers?.[p.entity] ?? 0) * p.value_per_kwh,
       0
-    ) + w.exported * n.feed_in_tariff,
+    ) + x.exported * n.feed_in_tariff,
     0
   );
-  if (h <= 0 || b <= 0)
-    return { regularValue: o, individualValues: r, exportValue: l };
-  const v = b / h, $ = D(e);
-  for (let m = 0; m < 18300; m += 1) {
+  if (h <= 0 || w <= 0)
+    return { regularValue: o, individualValues: a, exportValue: c };
+  const b = w / h, $ = T(e);
+  for (let f = 0; f < 18300; f += 1) {
     $.setDate($.getDate() + 1);
-    const w = u ? z($, i.latitude) : 1;
-    if (c += v * w * ce($, a, s), c >= n.investment_cost)
-      return { regularValue: o, individualValues: r, exportValue: l, paybackDate: new Date($) };
+    const x = u ? H($, i.latitude) : 1;
+    if (l += b * x * Q($, r, s), l >= n.investment_cost)
+      return { regularValue: o, individualValues: a, exportValue: c, paybackDate: new Date($) };
   }
-  return { regularValue: o, individualValues: r, exportValue: l };
+  return { regularValue: o, individualValues: a, exportValue: c };
 }
-function ie(n, e, t, i = /* @__PURE__ */ new Date(), a, s, o = {}) {
-  const r = Math.max(0, t - (n.export_energy_baseline ?? 0)), l = n.self_consumption_entity ? Math.max(0, e - (n.self_consumption_baseline ?? 0)) : Math.max(
+function ct(n, e, t, i, r, s, o, a, c) {
+  const l = _e(e, i), d = te(n) ? n.annual_discount_rate ?? 0 : 0, u = s.map((S) => ({
+    ...S,
+    value: S.energy * S.value_per_kwh
+  }));
+  let h = r * n.feed_in_tariff;
+  const w = l.reduce((S, g) => S + g.value, 0) + u.reduce((S, g) => S + g.value, 0) + h;
+  let b = w, $;
+  const f = /* @__PURE__ */ new Date(`${n.start_date}T00:00:00`), x = Math.max(1e-9, n.investment_cost * Number.EPSILON * 16);
+  if (d > 0 || w >= n.investment_cost) {
+    const S = Ye(
+      n,
+      t,
+      r,
+      o,
+      a,
+      c,
+      s
+    ), g = S.map(
+      (C) => Math.max(
+        0,
+        C.selfConsumption - s.reduce(
+          (N, O) => N + (C.individualConsumers?.[O.entity] ?? 0),
+          0
+        )
+      )
+    ), E = g.reduce((C, N) => C + N, 0);
+    d > 0 && (l.forEach((C) => {
+      C.value = 0;
+    }), u.forEach((C) => {
+      C.value = 0;
+    }), h = 0);
+    let W = 0, R = 0;
+    S.forEach((C, N) => {
+      const O = /* @__PURE__ */ new Date(`${C.date}T00:00:00`), y = Q(O, f, d), F = E > 0 ? g[N] * i / E : 0, ke = _e(e, F, W);
+      W += F;
+      let he = ke.reduce((z, K) => z + K.value, 0) * y;
+      d > 0 && ke.forEach((z, K) => {
+        l[K].value += z.value * y;
+      });
+      for (const z of u) {
+        const K = (C.individualConsumers?.[z.entity] ?? 0) * z.value_per_kwh * y;
+        he += K, d > 0 && (z.value += K);
+      }
+      const De = C.exported * n.feed_in_tariff * y;
+      he += De, d > 0 && (h += De), R += he, !$ && R >= n.investment_cost - x && ($ = O);
+    }), d > 0 && (b = R);
+  }
+  const D = {
+    ownValue: l.reduce((S, g) => S + g.value, 0) + u.reduce((S, g) => S + g.value, 0),
+    exportValue: h,
+    individualConsumers: u,
+    electricityPriceTiers: l,
+    paybackDate: $
+  };
+  if ($ || Number.isNaN(f.getTime()) || !Number.isFinite(o.getTime()) || f > o)
+    return D;
+  const p = n.use_location_seasonality && se(a?.latitude, a?.longitude), k = p ? Ke(n, f, o, a).reduce((S, g) => S + g.weight, 0) : Math.max(1, (o.getTime() - f.getTime()) / 864e5);
+  if (k <= 0) return D;
+  const v = i / k, A = (s.reduce((S, g) => S + g.energy * g.value_per_kwh, 0) + r * n.feed_in_tariff) / k;
+  let M = i;
+  const P = T(o);
+  for (let S = 0; S < 18300; S += 1) {
+    P.setDate(P.getDate() + 1);
+    const g = p ? H(P, a.latitude) : 1, E = v * g, W = _e(e, E, M).reduce(
+      (R, C) => R + C.value,
+      0
+    );
+    if (M += E, b += (W + A * g) * Q(P, f, d), b >= n.investment_cost - x)
+      return { ...D, paybackDate: new Date(P) };
+  }
+  return D;
+}
+function ce(n, e, t, i = /* @__PURE__ */ new Date(), r, s, o = {}) {
+  const a = Math.max(0, t - (n.export_energy_baseline ?? 0)), c = n.self_consumption_entity ? Math.max(0, e - (n.self_consumption_baseline ?? 0)) : Math.max(
     0,
-    e - (n.production_energy_baseline ?? 0) - r
-  ), c = (n.individual_consumers ?? []).map((A) => ({
-    ...A,
+    e - (n.production_energy_baseline ?? 0) - a
+  ), l = (n.individual_consumers ?? []).map((g) => ({
+    ...g,
     energy: Math.max(
       0,
-      (o[A.entity] ?? 0) - (A.baseline ?? 0)
+      (o[g.entity] ?? 0) - (g.baseline ?? 0)
     ),
     value: 0
-  })), d = c.reduce((A, C) => A + C.energy, 0), u = Math.max(0, l - d), h = d > l, b = u * n.electricity_price, v = c.map((A) => ({
-    ...A,
-    value: A.energy * A.value_per_kwh
-  })), $ = b + v.reduce((A, C) => A + C.value, 0), m = r * n.feed_in_tariff;
-  if (he(n) && (n.annual_discount_rate ?? 0) > 0) {
-    const A = Qe(
+  })), d = l.reduce((g, E) => g + E.energy, 0), u = Math.max(0, c - d), h = d > c;
+  if (n.electricity_pricing?.mode === "tiers") {
+    const g = ct(
       n,
-      l,
-      r,
-      i,
+      n.electricity_pricing.tiers,
+      c,
+      u,
       a,
-      s,
-      c
-    ), C = et(n, i, A, a), F = c.map((P) => ({
-      ...P,
-      value: C.individualValues[P.entity] ?? 0
-    })), B = C.regularValue + F.reduce((P, O) => P + O.value, 0), V = B + C.exportValue;
+      l,
+      i,
+      r,
+      s
+    ), E = g.ownValue + g.exportValue;
     return {
-      selfConsumption: l,
+      selfConsumption: c,
       regularSelfConsumption: u,
-      individualConsumers: F,
       individualConsumptionExceedsTotal: h,
-      exported: r,
-      ownValue: B,
-      exportValue: C.exportValue,
-      benefit: V,
-      annualReturn: we(n.start_date, n.investment_cost, V, i),
-      progress: Math.min(100, V / n.investment_cost * 100),
-      paybackDate: C.paybackDate
+      exported: a,
+      ...g,
+      benefit: E,
+      annualReturn: me(n.start_date, n.investment_cost, E, i),
+      progress: Math.min(100, E / n.investment_cost * 100)
     };
   }
-  const w = $, k = m, p = w + k, x = Math.min(100, p / n.investment_cost * 100), g = /* @__PURE__ */ new Date(`${n.start_date}T00:00:00`), S = Le(g, i, p, n.investment_cost), E = a?.latitude, T = a?.longitude, le = n.use_location_seasonality && se(E, T) ? Je(
+  const w = u * (n.electricity_price ?? 0), b = l.map((g) => ({
+    ...g,
+    value: g.energy * g.value_per_kwh
+  })), $ = w + b.reduce((g, E) => g + E.value, 0), f = a * n.feed_in_tariff;
+  if (te(n) && (n.annual_discount_rate ?? 0) > 0) {
+    const g = Ye(
+      n,
+      c,
+      a,
+      i,
+      r,
+      s,
+      l
+    ), E = ot(n, i, g, r), W = l.map((N) => ({
+      ...N,
+      value: E.individualValues[N.entity] ?? 0
+    })), R = E.regularValue + W.reduce((N, O) => N + O.value, 0), C = R + E.exportValue;
+    return {
+      selfConsumption: c,
+      regularSelfConsumption: u,
+      individualConsumers: W,
+      individualConsumptionExceedsTotal: h,
+      exported: a,
+      ownValue: R,
+      exportValue: E.exportValue,
+      benefit: C,
+      annualReturn: me(n.start_date, n.investment_cost, C, i),
+      progress: Math.min(100, C / n.investment_cost * 100),
+      paybackDate: E.paybackDate
+    };
+  }
+  const x = $, D = f, p = x + D, k = Math.min(100, p / n.investment_cost * 100), v = /* @__PURE__ */ new Date(`${n.start_date}T00:00:00`), A = it(v, i, p, n.investment_cost), M = r?.latitude, P = r?.longitude, S = n.use_location_seasonality && se(M, P) ? rt(
     n.start_date,
     i,
     p,
     n.investment_cost,
-    E
-  ) ?? S : S;
+    M
+  ) ?? A : A;
   return {
-    selfConsumption: l,
+    selfConsumption: c,
     regularSelfConsumption: u,
-    individualConsumers: v,
+    individualConsumers: b,
     individualConsumptionExceedsTotal: h,
-    exported: r,
-    ownValue: w,
-    exportValue: k,
+    exported: a,
+    ownValue: x,
+    exportValue: D,
     benefit: p,
-    annualReturn: we(n.start_date, n.investment_cost, p, i),
-    progress: x,
-    paybackDate: le
+    annualReturn: me(n.start_date, n.investment_cost, p, i),
+    progress: k,
+    paybackDate: S
   };
 }
-function tt(n, e, t, i = /* @__PURE__ */ new Date(), a, s, o = n.annual_discount_rate ?? 3, r = {}) {
-  const l = {
+function lt(n, e, t, i = /* @__PURE__ */ new Date(), r, s, o = n.annual_discount_rate ?? 3, a = {}) {
+  const c = {
     ...n,
     apply_annual_discount: !1,
     use_historical_statistics: !1
   };
   return {
-    linear: ie(
-      { ...l, use_location_seasonality: !1, annual_discount_rate: 0 },
+    linear: ce(
+      { ...c, use_location_seasonality: !1, annual_discount_rate: 0 },
       e,
       t,
       i,
-      a,
+      r,
       s,
-      r
+      a
     ),
-    seasonal: ie(
-      { ...l, use_location_seasonality: !0, annual_discount_rate: 0 },
+    seasonal: ce(
+      { ...c, use_location_seasonality: !0, annual_discount_rate: 0 },
       e,
       t,
       i,
-      a,
+      r,
       s,
-      r
+      a
     ),
-    discounted: ie(
+    discounted: ce(
       {
-        ...l,
+        ...c,
         use_location_seasonality: !0,
         annual_discount_rate: o,
         apply_annual_discount: !0
@@ -399,13 +508,13 @@ function tt(n, e, t, i = /* @__PURE__ */ new Date(), a, s, o = n.annual_discount
       e,
       t,
       i,
-      a,
+      r,
       s,
-      r
+      a
     )
   };
 }
-function L(n, e) {
+function G(n, e) {
   const t = !!n.self_consumption_entity;
   return `pv-payback-card:last-valid:${JSON.stringify([
     t ? "direct-self-consumption" : "derived-self-consumption",
@@ -418,45 +527,45 @@ function L(n, e) {
     n.individual_consumers ?? []
   ])}:${e}`;
 }
-function it(n, e) {
+function ut(n, e) {
   if (n)
     for (let t = n.length - 1; t >= 0; t -= 1) {
-      const i = n[t], a = i.s ?? i.state;
-      if (typeof a == "string" && a.trim() === "" || a === null || a === void 0)
+      const i = n[t], r = i.s ?? i.state;
+      if (typeof r == "string" && r.trim() === "" || r === null || r === void 0)
         continue;
-      const s = typeof a == "number" ? a : Number(a), o = de(s, e);
+      const s = typeof r == "number" ? r : Number(r), o = fe(s, e);
       if (o === void 0 || o < 0) continue;
-      const r = typeof i.last_updated == "string" ? i.last_updated : typeof i.lu == "number" && Number.isFinite(i.lu) ? new Date(i.lu * 1e3).toISOString() : void 0;
-      return { value: o, timestamp: r };
+      const a = typeof i.last_updated == "string" ? i.last_updated : typeof i.lu == "number" && Number.isFinite(i.lu) ? new Date(i.lu * 1e3).toISOString() : void 0;
+      return { value: o, timestamp: a };
     }
 }
-function nt(n, e, t = /* @__PURE__ */ new Date()) {
+function dt(n, e, t = /* @__PURE__ */ new Date()) {
   const i = Object.keys(e).sort();
   if (!n.callWS || i.length === 0 || Number.isNaN(t.getTime())) return;
-  const a = Math.floor(t.getTime() / (300 * 1e3)), s = JSON.stringify([i, a]), o = be.get(s);
+  const r = Math.floor(t.getTime() / (300 * 1e3)), s = JSON.stringify([i, r]), o = Ae.get(s);
   if (o) return o;
-  const r = new Date(t.getTime() - 1440 * 60 * 1e3), l = n.callWS({
+  const a = new Date(t.getTime() - 1440 * 60 * 1e3), c = n.callWS({
     type: "history/history_during_period",
-    start_time: r.toISOString(),
+    start_time: a.toISOString(),
     end_time: t.toISOString(),
     entity_ids: i,
     include_start_time_state: !0,
     significant_changes_only: !0,
     minimal_response: !0,
     no_attributes: !0
-  }).then((c) => {
-    if (!c || typeof c != "object") return {};
-    const d = c;
+  }).then((l) => {
+    if (!l || typeof l != "object") return {};
+    const d = l;
     return Object.fromEntries(
       i.flatMap((u) => {
-        const h = it(d[u], e[u]);
+        const h = ut(d[u], e[u]);
         return h ? [[u, h]] : [];
       })
     );
   }).catch(() => ({}));
-  return be.set(s, l), l;
+  return Ae.set(s, c), c;
 }
-function at(n) {
+function pt(n) {
   if (n)
     try {
       const e = JSON.parse(n);
@@ -468,17 +577,34 @@ function at(n) {
       return;
     }
 }
-function ke(n, e) {
+function Te(n, e) {
   try {
-    return at(n.getItem(e));
+    return pt(n.getItem(e));
   } catch {
     return;
   }
 }
-function st(n, e) {
+function ht(n, e) {
   return n !== void 0 && n >= 0 ? e && n < e.value ? { value: e.value, cached: !0, regression: !0 } : { value: n, cached: !1, regression: !1 } : e ? { value: e.value, cached: !0, regression: !1 } : { cached: !1, regression: !1 };
 }
-function rt(n) {
+function Le(n) {
+  if (n === void 0) return;
+  if (!n || typeof n != "object" || Array.isArray(n)) return "mode";
+  const e = n;
+  if (e.mode === "fixed") return;
+  if (e.mode !== "tiers") return "mode";
+  if (!Array.isArray(e.tiers) || e.tiers.length === 0) return "tiers";
+  let t = -1;
+  for (const [i, r] of e.tiers.entries()) {
+    if (!r || typeof r != "object" || Array.isArray(r)) return "tiers";
+    const s = r;
+    if (!Number.isFinite(s.from_kwh) || s.from_kwh < 0 || (i === 0 ? s.from_kwh !== 0 : s.from_kwh <= t))
+      return "from_kwh";
+    if (!Number.isFinite(s.price) || s.price < 0) return "price";
+    t = s.from_kwh;
+  }
+}
+function _t(n) {
   if (n.display_style !== void 0 && !["full", "compact"].includes(n.display_style))
     return "display_style";
   if (n.payback_date_format !== void 0 && !["absolute", "relative"].includes(n.payback_date_format))
@@ -487,32 +613,36 @@ function rt(n) {
     return "payback_date_relative_reference";
   if (!n.start_date || Number.isNaN((/* @__PURE__ */ new Date(`${n.start_date}T00:00:00`)).getTime()))
     return "start_date";
-  for (const t of ["investment_cost", "electricity_price", "feed_in_tariff"])
-    if (!Number.isFinite(n[t]) || n[t] < 0) return t;
+  const e = Le(n.electricity_pricing);
+  if (e) return `electricity_pricing.${e}`;
+  if (n.electricity_pricing?.mode !== "tiers" && (!Number.isFinite(n.electricity_price) || n.electricity_price < 0))
+    return "electricity_price";
+  for (const i of ["investment_cost", "feed_in_tariff"])
+    if (!Number.isFinite(n[i]) || n[i] < 0) return i;
   if (n.investment_cost <= 0) return "investment_cost";
-  for (const t of [
+  for (const i of [
     "self_consumption_baseline",
     "production_energy_baseline",
     "export_energy_baseline"
   ]) {
-    const i = n[t];
-    if (i !== void 0 && !Number.isFinite(i)) return t;
+    const r = n[i];
+    if (r !== void 0 && !Number.isFinite(r)) return i;
   }
   if (!Number.isFinite(n.annual_discount_rate ?? 0) || (n.annual_discount_rate ?? 0) < 0)
     return "annual_discount_rate";
-  const e = /* @__PURE__ */ new Set();
-  for (const t of n.individual_consumers ?? []) {
-    if (!t.name?.trim()) return "individual_consumers.name";
-    if (!t.entity?.trim() || e.has(t.entity)) return "individual_consumers.entity";
-    if (e.add(t.entity), !Number.isFinite(t.value_per_kwh) || t.value_per_kwh < 0)
+  const t = /* @__PURE__ */ new Set();
+  for (const i of n.individual_consumers ?? []) {
+    if (!i.name?.trim()) return "individual_consumers.name";
+    if (!i.entity?.trim() || t.has(i.entity)) return "individual_consumers.entity";
+    if (t.add(i.entity), !Number.isFinite(i.value_per_kwh) || i.value_per_kwh < 0)
       return "individual_consumers.value_per_kwh";
-    if (t.baseline !== void 0 && !Number.isFinite(t.baseline))
+    if (i.baseline !== void 0 && !Number.isFinite(i.baseline))
       return "individual_consumers.baseline";
   }
   if (!n.export_energy_entity || !n.self_consumption_entity && !n.production_energy_entity)
     return "energy entity";
 }
-function ot(n) {
+function mt(n) {
   if (!n || typeof n != "object" || Array.isArray(n))
     throw new Error("Invalid configuration: expected an object.");
   const e = n;
@@ -528,23 +658,23 @@ function ot(n) {
   if (e.individual_consumers !== void 0) {
     if (!Array.isArray(e.individual_consumers))
       throw new Error("Invalid configuration: individual_consumers must be an array.");
-    for (const a of e.individual_consumers)
-      if (!a || typeof a != "object" || typeof a.name != "string" || typeof a.entity != "string" || typeof a.value_per_kwh != "number" || a.baseline !== void 0 && typeof a.baseline != "number")
+    for (const r of e.individual_consumers)
+      if (!r || typeof r != "object" || typeof r.name != "string" || typeof r.entity != "string" || typeof r.value_per_kwh != "number" || r.baseline !== void 0 && typeof r.baseline != "number")
         throw new Error("Invalid configuration: malformed individual consumer.");
   }
 }
-const ne = globalThis, _e = ne.ShadowRoot && (ne.ShadyCSS === void 0 || ne.ShadyCSS.nativeShadow) && "adoptedStyleSheets" in Document.prototype && "replace" in CSSStyleSheet.prototype, me = /* @__PURE__ */ Symbol(), Se = /* @__PURE__ */ new WeakMap();
-let Ve = class {
+const le = globalThis, ve = le.ShadowRoot && (le.ShadyCSS === void 0 || le.ShadyCSS.nativeShadow) && "adoptedStyleSheets" in Document.prototype && "replace" in CSSStyleSheet.prototype, be = /* @__PURE__ */ Symbol(), Me = /* @__PURE__ */ new WeakMap();
+let qe = class {
   constructor(e, t, i) {
-    if (this._$cssResult$ = !0, i !== me) throw Error("CSSResult is not constructable. Use `unsafeCSS` or `css` instead.");
+    if (this._$cssResult$ = !0, i !== be) throw Error("CSSResult is not constructable. Use `unsafeCSS` or `css` instead.");
     this.cssText = e, this.t = t;
   }
   get styleSheet() {
     let e = this.o;
     const t = this.t;
-    if (_e && e === void 0) {
+    if (ve && e === void 0) {
       const i = t !== void 0 && t.length === 1;
-      i && (e = Se.get(t)), e === void 0 && ((this.o = e = new CSSStyleSheet()).replaceSync(this.cssText), i && Se.set(t, e));
+      i && (e = Me.get(t)), e === void 0 && ((this.o = e = new CSSStyleSheet()).replaceSync(this.cssText), i && Me.set(t, e));
     }
     return e;
   }
@@ -552,28 +682,28 @@ let Ve = class {
     return this.cssText;
   }
 };
-const lt = (n) => new Ve(typeof n == "string" ? n : n + "", void 0, me), Ie = (n, ...e) => {
-  const t = n.length === 1 ? n[0] : e.reduce((i, a, s) => i + ((o) => {
+const gt = (n) => new qe(typeof n == "string" ? n : n + "", void 0, be), Je = (n, ...e) => {
+  const t = n.length === 1 ? n[0] : e.reduce((i, r, s) => i + ((o) => {
     if (o._$cssResult$ === !0) return o.cssText;
     if (typeof o == "number") return o;
     throw Error("Value passed to 'css' function must be a 'css' function result: " + o + ". Use 'unsafeCSS' to pass non-literal values, but take care to ensure page security.");
-  })(a) + n[s + 1], n[0]);
-  return new Ve(t, n, me);
-}, ct = (n, e) => {
-  if (_e) n.adoptedStyleSheets = e.map((t) => t instanceof CSSStyleSheet ? t : t.styleSheet);
+  })(r) + n[s + 1], n[0]);
+  return new qe(t, n, be);
+}, ft = (n, e) => {
+  if (ve) n.adoptedStyleSheets = e.map((t) => t instanceof CSSStyleSheet ? t : t.styleSheet);
   else for (const t of e) {
-    const i = document.createElement("style"), a = ne.litNonce;
-    a !== void 0 && i.setAttribute("nonce", a), i.textContent = t.cssText, n.appendChild(i);
+    const i = document.createElement("style"), r = le.litNonce;
+    r !== void 0 && i.setAttribute("nonce", r), i.textContent = t.cssText, n.appendChild(i);
   }
-}, De = _e ? (n) => n : (n) => n instanceof CSSStyleSheet ? ((e) => {
+}, Pe = ve ? (n) => n : (n) => n instanceof CSSStyleSheet ? ((e) => {
   let t = "";
   for (const i of e.cssRules) t += i.cssText;
-  return lt(t);
+  return gt(t);
 })(n) : n;
-const { is: ut, defineProperty: dt, getOwnPropertyDescriptor: pt, getOwnPropertyNames: ht, getOwnPropertySymbols: _t, getPrototypeOf: mt } = Object, re = globalThis, Ae = re.trustedTypes, gt = Ae ? Ae.emptyScript : "", yt = re.reactiveElementPolyfillSupport, Z = (n, e) => n, pe = { toAttribute(n, e) {
+const { is: yt, defineProperty: vt, getOwnPropertyDescriptor: bt, getOwnPropertyNames: $t, getOwnPropertySymbols: wt, getPrototypeOf: xt } = Object, de = globalThis, Ne = de.trustedTypes, kt = Ne ? Ne.emptyScript : "", Dt = de.reactiveElementPolyfillSupport, ee = (n, e) => n, ye = { toAttribute(n, e) {
   switch (e) {
     case Boolean:
-      n = n ? gt : null;
+      n = n ? kt : null;
       break;
     case Object:
     case Array:
@@ -598,55 +728,55 @@ const { is: ut, defineProperty: dt, getOwnPropertyDescriptor: pt, getOwnProperty
       }
   }
   return t;
-} }, ze = (n, e) => !ut(n, e), Ee = { attribute: !0, type: String, converter: pe, reflect: !1, useDefault: !1, hasChanged: ze };
-Symbol.metadata ??= /* @__PURE__ */ Symbol("metadata"), re.litPropertyMetadata ??= /* @__PURE__ */ new WeakMap();
-let I = class extends HTMLElement {
+} }, Ge = (n, e) => !yt(n, e), Oe = { attribute: !0, type: String, converter: ye, reflect: !1, useDefault: !1, hasChanged: Ge };
+Symbol.metadata ??= /* @__PURE__ */ Symbol("metadata"), de.litPropertyMetadata ??= /* @__PURE__ */ new WeakMap();
+let Y = class extends HTMLElement {
   static addInitializer(e) {
     this._$Ei(), (this.l ??= []).push(e);
   }
   static get observedAttributes() {
     return this.finalize(), this._$Eh && [...this._$Eh.keys()];
   }
-  static createProperty(e, t = Ee) {
+  static createProperty(e, t = Oe) {
     if (t.state && (t.attribute = !1), this._$Ei(), this.prototype.hasOwnProperty(e) && ((t = Object.create(t)).wrapped = !0), this.elementProperties.set(e, t), !t.noAccessor) {
-      const i = /* @__PURE__ */ Symbol(), a = this.getPropertyDescriptor(e, i, t);
-      a !== void 0 && dt(this.prototype, e, a);
+      const i = /* @__PURE__ */ Symbol(), r = this.getPropertyDescriptor(e, i, t);
+      r !== void 0 && vt(this.prototype, e, r);
     }
   }
   static getPropertyDescriptor(e, t, i) {
-    const { get: a, set: s } = pt(this.prototype, e) ?? { get() {
+    const { get: r, set: s } = bt(this.prototype, e) ?? { get() {
       return this[t];
     }, set(o) {
       this[t] = o;
     } };
-    return { get: a, set(o) {
-      const r = a?.call(this);
-      s?.call(this, o), this.requestUpdate(e, r, i);
+    return { get: r, set(o) {
+      const a = r?.call(this);
+      s?.call(this, o), this.requestUpdate(e, a, i);
     }, configurable: !0, enumerable: !0 };
   }
   static getPropertyOptions(e) {
-    return this.elementProperties.get(e) ?? Ee;
+    return this.elementProperties.get(e) ?? Oe;
   }
   static _$Ei() {
-    if (this.hasOwnProperty(Z("elementProperties"))) return;
-    const e = mt(this);
+    if (this.hasOwnProperty(ee("elementProperties"))) return;
+    const e = xt(this);
     e.finalize(), e.l !== void 0 && (this.l = [...e.l]), this.elementProperties = new Map(e.elementProperties);
   }
   static finalize() {
-    if (this.hasOwnProperty(Z("finalized"))) return;
-    if (this.finalized = !0, this._$Ei(), this.hasOwnProperty(Z("properties"))) {
-      const t = this.properties, i = [...ht(t), ..._t(t)];
-      for (const a of i) this.createProperty(a, t[a]);
+    if (this.hasOwnProperty(ee("finalized"))) return;
+    if (this.finalized = !0, this._$Ei(), this.hasOwnProperty(ee("properties"))) {
+      const t = this.properties, i = [...$t(t), ...wt(t)];
+      for (const r of i) this.createProperty(r, t[r]);
     }
     const e = this[Symbol.metadata];
     if (e !== null) {
       const t = litPropertyMetadata.get(e);
-      if (t !== void 0) for (const [i, a] of t) this.elementProperties.set(i, a);
+      if (t !== void 0) for (const [i, r] of t) this.elementProperties.set(i, r);
     }
     this._$Eh = /* @__PURE__ */ new Map();
     for (const [t, i] of this.elementProperties) {
-      const a = this._$Eu(t, i);
-      a !== void 0 && this._$Eh.set(a, t);
+      const r = this._$Eu(t, i);
+      r !== void 0 && this._$Eh.set(r, t);
     }
     this.elementStyles = this.finalizeStyles(this.styles);
   }
@@ -654,8 +784,8 @@ let I = class extends HTMLElement {
     const t = [];
     if (Array.isArray(e)) {
       const i = new Set(e.flat(1 / 0).reverse());
-      for (const a of i) t.unshift(De(a));
-    } else e !== void 0 && t.push(De(e));
+      for (const r of i) t.unshift(Pe(r));
+    } else e !== void 0 && t.push(Pe(e));
     return t;
   }
   static _$Eu(e, t) {
@@ -681,7 +811,7 @@ let I = class extends HTMLElement {
   }
   createRenderRoot() {
     const e = this.shadowRoot ?? this.attachShadow(this.constructor.shadowRootOptions);
-    return ct(e, this.constructor.elementStyles), e;
+    return ft(e, this.constructor.elementStyles), e;
   }
   connectedCallback() {
     this.renderRoot ??= this.createRenderRoot(), this.enableUpdating(!0), this._$EO?.forEach((e) => e.hostConnected?.());
@@ -695,31 +825,31 @@ let I = class extends HTMLElement {
     this._$AK(e, i);
   }
   _$ET(e, t) {
-    const i = this.constructor.elementProperties.get(e), a = this.constructor._$Eu(e, i);
-    if (a !== void 0 && i.reflect === !0) {
-      const s = (i.converter?.toAttribute !== void 0 ? i.converter : pe).toAttribute(t, i.type);
-      this._$Em = e, s == null ? this.removeAttribute(a) : this.setAttribute(a, s), this._$Em = null;
+    const i = this.constructor.elementProperties.get(e), r = this.constructor._$Eu(e, i);
+    if (r !== void 0 && i.reflect === !0) {
+      const s = (i.converter?.toAttribute !== void 0 ? i.converter : ye).toAttribute(t, i.type);
+      this._$Em = e, s == null ? this.removeAttribute(r) : this.setAttribute(r, s), this._$Em = null;
     }
   }
   _$AK(e, t) {
-    const i = this.constructor, a = i._$Eh.get(e);
-    if (a !== void 0 && this._$Em !== a) {
-      const s = i.getPropertyOptions(a), o = typeof s.converter == "function" ? { fromAttribute: s.converter } : s.converter?.fromAttribute !== void 0 ? s.converter : pe;
-      this._$Em = a;
-      const r = o.fromAttribute(t, s.type);
-      this[a] = r ?? this._$Ej?.get(a) ?? r, this._$Em = null;
+    const i = this.constructor, r = i._$Eh.get(e);
+    if (r !== void 0 && this._$Em !== r) {
+      const s = i.getPropertyOptions(r), o = typeof s.converter == "function" ? { fromAttribute: s.converter } : s.converter?.fromAttribute !== void 0 ? s.converter : ye;
+      this._$Em = r;
+      const a = o.fromAttribute(t, s.type);
+      this[r] = a ?? this._$Ej?.get(r) ?? a, this._$Em = null;
     }
   }
-  requestUpdate(e, t, i, a = !1, s) {
+  requestUpdate(e, t, i, r = !1, s) {
     if (e !== void 0) {
       const o = this.constructor;
-      if (a === !1 && (s = this[e]), i ??= o.getPropertyOptions(e), !((i.hasChanged ?? ze)(s, t) || i.useDefault && i.reflect && s === this._$Ej?.get(e) && !this.hasAttribute(o._$Eu(e, i)))) return;
+      if (r === !1 && (s = this[e]), i ??= o.getPropertyOptions(e), !((i.hasChanged ?? Ge)(s, t) || i.useDefault && i.reflect && s === this._$Ej?.get(e) && !this.hasAttribute(o._$Eu(e, i)))) return;
       this.C(e, t, i);
     }
     this.isUpdatePending === !1 && (this._$ES = this._$EP());
   }
-  C(e, t, { useDefault: i, reflect: a, wrapped: s }, o) {
-    i && !(this._$Ej ??= /* @__PURE__ */ new Map()).has(e) && (this._$Ej.set(e, o ?? t ?? this[e]), s !== !0 || o !== void 0) || (this._$AL.has(e) || (this.hasUpdated || i || (t = void 0), this._$AL.set(e, t)), a === !0 && this._$Em !== e && (this._$Eq ??= /* @__PURE__ */ new Set()).add(e));
+  C(e, t, { useDefault: i, reflect: r, wrapped: s }, o) {
+    i && !(this._$Ej ??= /* @__PURE__ */ new Map()).has(e) && (this._$Ej.set(e, o ?? t ?? this[e]), s !== !0 || o !== void 0) || (this._$AL.has(e) || (this.hasUpdated || i || (t = void 0), this._$AL.set(e, t)), r === !0 && this._$Em !== e && (this._$Eq ??= /* @__PURE__ */ new Set()).add(e));
   }
   async _$EP() {
     this.isUpdatePending = !0;
@@ -738,13 +868,13 @@ let I = class extends HTMLElement {
     if (!this.isUpdatePending) return;
     if (!this.hasUpdated) {
       if (this.renderRoot ??= this.createRenderRoot(), this._$Ep) {
-        for (const [a, s] of this._$Ep) this[a] = s;
+        for (const [r, s] of this._$Ep) this[r] = s;
         this._$Ep = void 0;
       }
       const i = this.constructor.elementProperties;
-      if (i.size > 0) for (const [a, s] of i) {
-        const { wrapped: o } = s, r = this[a];
-        o !== !0 || this._$AL.has(a) || r === void 0 || this.C(a, void 0, s, r);
+      if (i.size > 0) for (const [r, s] of i) {
+        const { wrapped: o } = s, a = this[r];
+        o !== !0 || this._$AL.has(r) || a === void 0 || this.C(r, void 0, s, a);
       }
     }
     let e = !1;
@@ -781,70 +911,70 @@ let I = class extends HTMLElement {
   firstUpdated(e) {
   }
 };
-I.elementStyles = [], I.shadowRootOptions = { mode: "open" }, I[Z("elementProperties")] = /* @__PURE__ */ new Map(), I[Z("finalized")] = /* @__PURE__ */ new Map(), yt?.({ ReactiveElement: I }), (re.reactiveElementVersions ??= []).push("2.1.2");
-const ge = globalThis, Ce = (n) => n, ae = ge.trustedTypes, Me = ae ? ae.createPolicy("lit-html", { createHTML: (n) => n }) : void 0, je = "$lit$", N = `lit$${Math.random().toFixed(9).slice(2)}$`, He = "?" + N, ft = `<${He}>`, U = document, G = () => U.createComment(""), X = (n) => n === null || typeof n != "object" && typeof n != "function", ye = Array.isArray, vt = (n) => ye(n) || typeof n?.[Symbol.iterator] == "function", ue = `[ 	
-\f\r]`, q = /<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g, Te = /-->/g, Ne = />/g, R = RegExp(`>|${ue}(?:([^\\s"'>=/]+)(${ue}*=${ue}*(?:[^ 	
-\f\r"'\`<>=]|("|')|))|$)`, "g"), Pe = /'/g, Oe = /"/g, Ke = /^(?:script|style|textarea|title)$/i, bt = (n) => (e, ...t) => ({ _$litType$: n, strings: e, values: t }), f = bt(1), H = /* @__PURE__ */ Symbol.for("lit-noChange"), _ = /* @__PURE__ */ Symbol.for("lit-nothing"), Re = /* @__PURE__ */ new WeakMap(), W = U.createTreeWalker(U, 129);
-function Be(n, e) {
-  if (!ye(n) || !n.hasOwnProperty("raw")) throw Error("invalid template strings array");
-  return Me !== void 0 ? Me.createHTML(e) : e;
+Y.elementStyles = [], Y.shadowRootOptions = { mode: "open" }, Y[ee("elementProperties")] = /* @__PURE__ */ new Map(), Y[ee("finalized")] = /* @__PURE__ */ new Map(), Dt?.({ ReactiveElement: Y }), (de.reactiveElementVersions ??= []).push("2.1.2");
+const $e = globalThis, We = (n) => n, ue = $e.trustedTypes, Re = ue ? ue.createPolicy("lit-html", { createHTML: (n) => n }) : void 0, Xe = "$lit$", V = `lit$${Math.random().toFixed(9).slice(2)}$`, Ze = "?" + V, St = `<${Ze}>`, B = document, ie = () => B.createComment(""), ne = (n) => n === null || typeof n != "object" && typeof n != "function", we = Array.isArray, At = (n) => we(n) || typeof n?.[Symbol.iterator] == "function", ge = `[ 	
+\f\r]`, X = /<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g, Ue = /-->/g, Fe = />/g, I = RegExp(`>|${ge}(?:([^\\s"'>=/]+)(${ge}*=${ge}*(?:[^ 	
+\f\r"'\`<>=]|("|')|))|$)`, "g"), Ve = /'/g, ze = /"/g, Qe = /^(?:script|style|textarea|title)$/i, Et = (n) => (e, ...t) => ({ _$litType$: n, strings: e, values: t }), m = Et(1), q = /* @__PURE__ */ Symbol.for("lit-noChange"), _ = /* @__PURE__ */ Symbol.for("lit-nothing"), Ie = /* @__PURE__ */ new WeakMap(), j = B.createTreeWalker(B, 129);
+function et(n, e) {
+  if (!we(n) || !n.hasOwnProperty("raw")) throw Error("invalid template strings array");
+  return Re !== void 0 ? Re.createHTML(e) : e;
 }
-const $t = (n, e) => {
+const Ct = (n, e) => {
   const t = n.length - 1, i = [];
-  let a, s = e === 2 ? "<svg>" : e === 3 ? "<math>" : "", o = q;
-  for (let r = 0; r < t; r++) {
-    const l = n[r];
-    let c, d, u = -1, h = 0;
-    for (; h < l.length && (o.lastIndex = h, d = o.exec(l), d !== null); ) h = o.lastIndex, o === q ? d[1] === "!--" ? o = Te : d[1] !== void 0 ? o = Ne : d[2] !== void 0 ? (Ke.test(d[2]) && (a = RegExp("</" + d[2], "g")), o = R) : d[3] !== void 0 && (o = R) : o === R ? d[0] === ">" ? (o = a ?? q, u = -1) : d[1] === void 0 ? u = -2 : (u = o.lastIndex - d[2].length, c = d[1], o = d[3] === void 0 ? R : d[3] === '"' ? Oe : Pe) : o === Oe || o === Pe ? o = R : o === Te || o === Ne ? o = q : (o = R, a = void 0);
-    const b = o === R && n[r + 1].startsWith("/>") ? " " : "";
-    s += o === q ? l + ft : u >= 0 ? (i.push(c), l.slice(0, u) + je + l.slice(u) + N + b) : l + N + (u === -2 ? r : b);
+  let r, s = e === 2 ? "<svg>" : e === 3 ? "<math>" : "", o = X;
+  for (let a = 0; a < t; a++) {
+    const c = n[a];
+    let l, d, u = -1, h = 0;
+    for (; h < c.length && (o.lastIndex = h, d = o.exec(c), d !== null); ) h = o.lastIndex, o === X ? d[1] === "!--" ? o = Ue : d[1] !== void 0 ? o = Fe : d[2] !== void 0 ? (Qe.test(d[2]) && (r = RegExp("</" + d[2], "g")), o = I) : d[3] !== void 0 && (o = I) : o === I ? d[0] === ">" ? (o = r ?? X, u = -1) : d[1] === void 0 ? u = -2 : (u = o.lastIndex - d[2].length, l = d[1], o = d[3] === void 0 ? I : d[3] === '"' ? ze : Ve) : o === ze || o === Ve ? o = I : o === Ue || o === Fe ? o = X : (o = I, r = void 0);
+    const w = o === I && n[a + 1].startsWith("/>") ? " " : "";
+    s += o === X ? c + St : u >= 0 ? (i.push(l), c.slice(0, u) + Xe + c.slice(u) + V + w) : c + V + (u === -2 ? a : w);
   }
-  return [Be(n, s + (n[t] || "<?>") + (e === 2 ? "</svg>" : e === 3 ? "</math>" : "")), i];
+  return [et(n, s + (n[t] || "<?>") + (e === 2 ? "</svg>" : e === 3 ? "</math>" : "")), i];
 };
-class Q {
+class re {
   constructor({ strings: e, _$litType$: t }, i) {
-    let a;
+    let r;
     this.parts = [];
     let s = 0, o = 0;
-    const r = e.length - 1, l = this.parts, [c, d] = $t(e, t);
-    if (this.el = Q.createElement(c, i), W.currentNode = this.el.content, t === 2 || t === 3) {
+    const a = e.length - 1, c = this.parts, [l, d] = Ct(e, t);
+    if (this.el = re.createElement(l, i), j.currentNode = this.el.content, t === 2 || t === 3) {
       const u = this.el.content.firstChild;
       u.replaceWith(...u.childNodes);
     }
-    for (; (a = W.nextNode()) !== null && l.length < r; ) {
-      if (a.nodeType === 1) {
-        if (a.hasAttributes()) for (const u of a.getAttributeNames()) if (u.endsWith(je)) {
-          const h = d[o++], b = a.getAttribute(u).split(N), v = /([.?@])?(.*)/.exec(h);
-          l.push({ type: 1, index: s, name: v[2], strings: b, ctor: v[1] === "." ? xt : v[1] === "?" ? kt : v[1] === "@" ? St : oe }), a.removeAttribute(u);
-        } else u.startsWith(N) && (l.push({ type: 6, index: s }), a.removeAttribute(u));
-        if (Ke.test(a.tagName)) {
-          const u = a.textContent.split(N), h = u.length - 1;
+    for (; (r = j.nextNode()) !== null && c.length < a; ) {
+      if (r.nodeType === 1) {
+        if (r.hasAttributes()) for (const u of r.getAttributeNames()) if (u.endsWith(Xe)) {
+          const h = d[o++], w = r.getAttribute(u).split(V), b = /([.?@])?(.*)/.exec(h);
+          c.push({ type: 1, index: s, name: b[2], strings: w, ctor: b[1] === "." ? Mt : b[1] === "?" ? Pt : b[1] === "@" ? Nt : pe }), r.removeAttribute(u);
+        } else u.startsWith(V) && (c.push({ type: 6, index: s }), r.removeAttribute(u));
+        if (Qe.test(r.tagName)) {
+          const u = r.textContent.split(V), h = u.length - 1;
           if (h > 0) {
-            a.textContent = ae ? ae.emptyScript : "";
-            for (let b = 0; b < h; b++) a.append(u[b], G()), W.nextNode(), l.push({ type: 2, index: ++s });
-            a.append(u[h], G());
+            r.textContent = ue ? ue.emptyScript : "";
+            for (let w = 0; w < h; w++) r.append(u[w], ie()), j.nextNode(), c.push({ type: 2, index: ++s });
+            r.append(u[h], ie());
           }
         }
-      } else if (a.nodeType === 8) if (a.data === He) l.push({ type: 2, index: s });
+      } else if (r.nodeType === 8) if (r.data === Ze) c.push({ type: 2, index: s });
       else {
         let u = -1;
-        for (; (u = a.data.indexOf(N, u + 1)) !== -1; ) l.push({ type: 7, index: s }), u += N.length - 1;
+        for (; (u = r.data.indexOf(V, u + 1)) !== -1; ) c.push({ type: 7, index: s }), u += V.length - 1;
       }
       s++;
     }
   }
   static createElement(e, t) {
-    const i = U.createElement("template");
+    const i = B.createElement("template");
     return i.innerHTML = e, i;
   }
 }
-function K(n, e, t = n, i) {
-  if (e === H) return e;
-  let a = i !== void 0 ? t._$Co?.[i] : t._$Cl;
-  const s = X(e) ? void 0 : e._$litDirective$;
-  return a?.constructor !== s && (a?._$AO?.(!1), s === void 0 ? a = void 0 : (a = new s(n), a._$AT(n, t, i)), i !== void 0 ? (t._$Co ??= [])[i] = a : t._$Cl = a), a !== void 0 && (e = K(n, a._$AS(n, e.values), a, i)), e;
+function J(n, e, t = n, i) {
+  if (e === q) return e;
+  let r = i !== void 0 ? t._$Co?.[i] : t._$Cl;
+  const s = ne(e) ? void 0 : e._$litDirective$;
+  return r?.constructor !== s && (r?._$AO?.(!1), s === void 0 ? r = void 0 : (r = new s(n), r._$AT(n, t, i)), i !== void 0 ? (t._$Co ??= [])[i] = r : t._$Cl = r), r !== void 0 && (e = J(n, r._$AS(n, e.values), r, i)), e;
 }
-class wt {
+class Tt {
   constructor(e, t) {
     this._$AV = [], this._$AN = void 0, this._$AD = e, this._$AM = t;
   }
@@ -855,29 +985,29 @@ class wt {
     return this._$AM._$AU;
   }
   u(e) {
-    const { el: { content: t }, parts: i } = this._$AD, a = (e?.creationScope ?? U).importNode(t, !0);
-    W.currentNode = a;
-    let s = W.nextNode(), o = 0, r = 0, l = i[0];
-    for (; l !== void 0; ) {
-      if (o === l.index) {
-        let c;
-        l.type === 2 ? c = new ee(s, s.nextSibling, this, e) : l.type === 1 ? c = new l.ctor(s, l.name, l.strings, this, e) : l.type === 6 && (c = new Dt(s, this, e)), this._$AV.push(c), l = i[++r];
+    const { el: { content: t }, parts: i } = this._$AD, r = (e?.creationScope ?? B).importNode(t, !0);
+    j.currentNode = r;
+    let s = j.nextNode(), o = 0, a = 0, c = i[0];
+    for (; c !== void 0; ) {
+      if (o === c.index) {
+        let l;
+        c.type === 2 ? l = new ae(s, s.nextSibling, this, e) : c.type === 1 ? l = new c.ctor(s, c.name, c.strings, this, e) : c.type === 6 && (l = new Ot(s, this, e)), this._$AV.push(l), c = i[++a];
       }
-      o !== l?.index && (s = W.nextNode(), o++);
+      o !== c?.index && (s = j.nextNode(), o++);
     }
-    return W.currentNode = U, a;
+    return j.currentNode = B, r;
   }
   p(e) {
     let t = 0;
     for (const i of this._$AV) i !== void 0 && (i.strings !== void 0 ? (i._$AI(e, i, t), t += i.strings.length - 2) : i._$AI(e[t])), t++;
   }
 }
-class ee {
+class ae {
   get _$AU() {
     return this._$AM?._$AU ?? this._$Cv;
   }
-  constructor(e, t, i, a) {
-    this.type = 2, this._$AH = _, this._$AN = void 0, this._$AA = e, this._$AB = t, this._$AM = i, this.options = a, this._$Cv = a?.isConnected ?? !0;
+  constructor(e, t, i, r) {
+    this.type = 2, this._$AH = _, this._$AN = void 0, this._$AA = e, this._$AB = t, this._$AM = i, this.options = r, this._$Cv = r?.isConnected ?? !0;
   }
   get parentNode() {
     let e = this._$AA.parentNode;
@@ -891,7 +1021,7 @@ class ee {
     return this._$AB;
   }
   _$AI(e, t = this) {
-    e = K(this, e, t), X(e) ? e === _ || e == null || e === "" ? (this._$AH !== _ && this._$AR(), this._$AH = _) : e !== this._$AH && e !== H && this._(e) : e._$litType$ !== void 0 ? this.$(e) : e.nodeType !== void 0 ? this.T(e) : vt(e) ? this.k(e) : this._(e);
+    e = J(this, e, t), ne(e) ? e === _ || e == null || e === "" ? (this._$AH !== _ && this._$AR(), this._$AH = _) : e !== this._$AH && e !== q && this._(e) : e._$litType$ !== void 0 ? this.$(e) : e.nodeType !== void 0 ? this.T(e) : At(e) ? this.k(e) : this._(e);
   }
   O(e) {
     return this._$AA.parentNode.insertBefore(e, this._$AB);
@@ -900,63 +1030,63 @@ class ee {
     this._$AH !== e && (this._$AR(), this._$AH = this.O(e));
   }
   _(e) {
-    this._$AH !== _ && X(this._$AH) ? this._$AA.nextSibling.data = e : this.T(U.createTextNode(e)), this._$AH = e;
+    this._$AH !== _ && ne(this._$AH) ? this._$AA.nextSibling.data = e : this.T(B.createTextNode(e)), this._$AH = e;
   }
   $(e) {
-    const { values: t, _$litType$: i } = e, a = typeof i == "number" ? this._$AC(e) : (i.el === void 0 && (i.el = Q.createElement(Be(i.h, i.h[0]), this.options)), i);
-    if (this._$AH?._$AD === a) this._$AH.p(t);
+    const { values: t, _$litType$: i } = e, r = typeof i == "number" ? this._$AC(e) : (i.el === void 0 && (i.el = re.createElement(et(i.h, i.h[0]), this.options)), i);
+    if (this._$AH?._$AD === r) this._$AH.p(t);
     else {
-      const s = new wt(a, this), o = s.u(this.options);
+      const s = new Tt(r, this), o = s.u(this.options);
       s.p(t), this.T(o), this._$AH = s;
     }
   }
   _$AC(e) {
-    let t = Re.get(e.strings);
-    return t === void 0 && Re.set(e.strings, t = new Q(e)), t;
+    let t = Ie.get(e.strings);
+    return t === void 0 && Ie.set(e.strings, t = new re(e)), t;
   }
   k(e) {
-    ye(this._$AH) || (this._$AH = [], this._$AR());
+    we(this._$AH) || (this._$AH = [], this._$AR());
     const t = this._$AH;
-    let i, a = 0;
-    for (const s of e) a === t.length ? t.push(i = new ee(this.O(G()), this.O(G()), this, this.options)) : i = t[a], i._$AI(s), a++;
-    a < t.length && (this._$AR(i && i._$AB.nextSibling, a), t.length = a);
+    let i, r = 0;
+    for (const s of e) r === t.length ? t.push(i = new ae(this.O(ie()), this.O(ie()), this, this.options)) : i = t[r], i._$AI(s), r++;
+    r < t.length && (this._$AR(i && i._$AB.nextSibling, r), t.length = r);
   }
   _$AR(e = this._$AA.nextSibling, t) {
     for (this._$AP?.(!1, !0, t); e !== this._$AB; ) {
-      const i = Ce(e).nextSibling;
-      Ce(e).remove(), e = i;
+      const i = We(e).nextSibling;
+      We(e).remove(), e = i;
     }
   }
   setConnected(e) {
     this._$AM === void 0 && (this._$Cv = e, this._$AP?.(e));
   }
 }
-class oe {
+class pe {
   get tagName() {
     return this.element.tagName;
   }
   get _$AU() {
     return this._$AM._$AU;
   }
-  constructor(e, t, i, a, s) {
-    this.type = 1, this._$AH = _, this._$AN = void 0, this.element = e, this.name = t, this._$AM = a, this.options = s, i.length > 2 || i[0] !== "" || i[1] !== "" ? (this._$AH = Array(i.length - 1).fill(new String()), this.strings = i) : this._$AH = _;
+  constructor(e, t, i, r, s) {
+    this.type = 1, this._$AH = _, this._$AN = void 0, this.element = e, this.name = t, this._$AM = r, this.options = s, i.length > 2 || i[0] !== "" || i[1] !== "" ? (this._$AH = Array(i.length - 1).fill(new String()), this.strings = i) : this._$AH = _;
   }
-  _$AI(e, t = this, i, a) {
+  _$AI(e, t = this, i, r) {
     const s = this.strings;
     let o = !1;
-    if (s === void 0) e = K(this, e, t, 0), o = !X(e) || e !== this._$AH && e !== H, o && (this._$AH = e);
+    if (s === void 0) e = J(this, e, t, 0), o = !ne(e) || e !== this._$AH && e !== q, o && (this._$AH = e);
     else {
-      const r = e;
-      let l, c;
-      for (e = s[0], l = 0; l < s.length - 1; l++) c = K(this, r[i + l], t, l), c === H && (c = this._$AH[l]), o ||= !X(c) || c !== this._$AH[l], c === _ ? e = _ : e !== _ && (e += (c ?? "") + s[l + 1]), this._$AH[l] = c;
+      const a = e;
+      let c, l;
+      for (e = s[0], c = 0; c < s.length - 1; c++) l = J(this, a[i + c], t, c), l === q && (l = this._$AH[c]), o ||= !ne(l) || l !== this._$AH[c], l === _ ? e = _ : e !== _ && (e += (l ?? "") + s[c + 1]), this._$AH[c] = l;
     }
-    o && !a && this.j(e);
+    o && !r && this.j(e);
   }
   j(e) {
     e === _ ? this.element.removeAttribute(this.name) : this.element.setAttribute(this.name, e ?? "");
   }
 }
-class xt extends oe {
+class Mt extends pe {
   constructor() {
     super(...arguments), this.type = 3;
   }
@@ -964,7 +1094,7 @@ class xt extends oe {
     this.element[this.name] = e === _ ? void 0 : e;
   }
 }
-class kt extends oe {
+class Pt extends pe {
   constructor() {
     super(...arguments), this.type = 4;
   }
@@ -972,20 +1102,20 @@ class kt extends oe {
     this.element.toggleAttribute(this.name, !!e && e !== _);
   }
 }
-class St extends oe {
-  constructor(e, t, i, a, s) {
-    super(e, t, i, a, s), this.type = 5;
+class Nt extends pe {
+  constructor(e, t, i, r, s) {
+    super(e, t, i, r, s), this.type = 5;
   }
   _$AI(e, t = this) {
-    if ((e = K(this, e, t, 0) ?? _) === H) return;
-    const i = this._$AH, a = e === _ && i !== _ || e.capture !== i.capture || e.once !== i.once || e.passive !== i.passive, s = e !== _ && (i === _ || a);
-    a && this.element.removeEventListener(this.name, this, i), s && this.element.addEventListener(this.name, this, e), this._$AH = e;
+    if ((e = J(this, e, t, 0) ?? _) === q) return;
+    const i = this._$AH, r = e === _ && i !== _ || e.capture !== i.capture || e.once !== i.once || e.passive !== i.passive, s = e !== _ && (i === _ || r);
+    r && this.element.removeEventListener(this.name, this, i), s && this.element.addEventListener(this.name, this, e), this._$AH = e;
   }
   handleEvent(e) {
     typeof this._$AH == "function" ? this._$AH.call(this.options?.host ?? this.element, e) : this._$AH.handleEvent(e);
   }
 }
-class Dt {
+class Ot {
   constructor(e, t, i) {
     this.element = e, this.type = 6, this._$AN = void 0, this._$AM = t, this.options = i;
   }
@@ -993,22 +1123,22 @@ class Dt {
     return this._$AM._$AU;
   }
   _$AI(e) {
-    K(this, e);
+    J(this, e);
   }
 }
-const At = ge.litHtmlPolyfillSupport;
-At?.(Q, ee), (ge.litHtmlVersions ??= []).push("3.3.3");
-const Et = (n, e, t) => {
+const Wt = $e.litHtmlPolyfillSupport;
+Wt?.(re, ae), ($e.litHtmlVersions ??= []).push("3.3.3");
+const Rt = (n, e, t) => {
   const i = t?.renderBefore ?? e;
-  let a = i._$litPart$;
-  if (a === void 0) {
+  let r = i._$litPart$;
+  if (r === void 0) {
     const s = t?.renderBefore ?? null;
-    i._$litPart$ = a = new ee(e.insertBefore(G(), s), s, void 0, t ?? {});
+    i._$litPart$ = r = new ae(e.insertBefore(ie(), s), s, void 0, t ?? {});
   }
-  return a._$AI(n), a;
+  return r._$AI(n), r;
 };
-const fe = globalThis;
-class j extends I {
+const xe = globalThis;
+class L extends Y {
   constructor() {
     super(...arguments), this.renderOptions = { host: this }, this._$Do = void 0;
   }
@@ -1018,7 +1148,7 @@ class j extends I {
   }
   update(e) {
     const t = this.render();
-    this.hasUpdated || (this.renderOptions.isConnected = this.isConnected), super.update(e), this._$Do = Et(t, this.renderRoot, this.renderOptions);
+    this.hasUpdated || (this.renderOptions.isConnected = this.isConnected), super.update(e), this._$Do = Rt(t, this.renderRoot, this.renderOptions);
   }
   connectedCallback() {
     super.connectedCallback(), this._$Do?.setConnected(!0);
@@ -1027,27 +1157,36 @@ class j extends I {
     super.disconnectedCallback(), this._$Do?.setConnected(!1);
   }
   render() {
-    return H;
+    return q;
   }
 }
-j._$litElement$ = !0, j.finalized = !0, fe.litElementHydrateSupport?.({ LitElement: j });
-const Ct = fe.litElementPolyfillSupport;
-Ct?.({ LitElement: j });
-(fe.litElementVersions ??= []).push("4.2.2");
-const Mt = {
+L._$litElement$ = !0, L.finalized = !0, xe.litElementHydrateSupport?.({ LitElement: L });
+const Ut = xe.litElementPolyfillSupport;
+Ut?.({ LitElement: L });
+(xe.litElementVersions ??= []).push("4.2.2");
+const Ft = {
   de: {
     title: "Amortisation der PV-Anlage",
     benefit: "Bisheriger Ertrag",
     annualReturn: "p.a. Ertrag",
     progress: "Amortisation",
     own: "Eigenverbrauch",
+    regularOwn: "Regulärer Eigenverbrauch",
     export: "Einspeisung",
     individualConsumers: "Individuelle Verbraucher",
+    priceTiers: "Strompreisstaffeln",
+    priceTiersDescription: "Die Staffeln bewerten den Eigenverbrauch nach Abzug der individuellen Verbraucher seit dem Startdatum.",
+    priceTiersDiscounted: "Die angezeigten Ersparnisse berücksichtigen die jährliche Abzinsung.",
+    tierFrom: "Ab",
+    tierUntil: "bis unter",
+    tierUnlimited: "unbegrenzt",
+    tierCurrent: "Aktuelle Staffel",
     individualConsumersExceedSelfConsumption: "Die individuellen Verbräuche überschreiten den gesamten PV-Eigenverbrauch. Prüfe Sensoren und Ausgangswerte.",
     expected: "Voraussichtlich amortisiert",
     remainingPayback: "Verbleibend ab heute",
     paybackDuration: "Dauer ab Startdatum",
     noProjection: "Eine Prognose benötigt einen positiven Ertrag.",
+    noTierProjection: "Mit diesen Energiemengen und Preisen erfolgt keine Amortisation innerhalb der nächsten 50 Jahre.",
     unavailable: "Es liegen noch keine gültigen Energiewerte vor.",
     unsupportedUnit: "Erwartet wird Wh, kWh oder MWh",
     entityUnavailable: "nicht verfügbar",
@@ -1083,13 +1222,22 @@ const Mt = {
     annualReturn: "p.a. return",
     progress: "Payback",
     own: "Self-consumption",
+    regularOwn: "Regular self-consumption",
     export: "Export",
     individualConsumers: "Individual consumers",
+    priceTiers: "Electricity price tiers",
+    priceTiersDescription: "Tiers value self-consumption after subtracting individual consumers, counted from the start date.",
+    priceTiersDiscounted: "The displayed savings include annual discounting.",
+    tierFrom: "From",
+    tierUntil: "to below",
+    tierUnlimited: "unlimited",
+    tierCurrent: "Current tier",
     individualConsumersExceedSelfConsumption: "Individual consumption exceeds total PV self-consumption. Check the sensors and baselines.",
     expected: "Estimated payback",
     remainingPayback: "Remaining from today",
     paybackDuration: "Duration from start date",
     noProjection: "A positive benefit is required for a projection.",
+    noTierProjection: "These energy quantities and prices do not reach payback within the next 50 years.",
     unavailable: "No valid energy values are available yet.",
     unsupportedUnit: "Expected Wh, kWh, or MWh",
     entityUnavailable: "unavailable",
@@ -1119,7 +1267,7 @@ const Mt = {
     relativeBeforeStartDate: "before the start date",
     relativeOverdue: "overdue"
   }
-}, Tt = {
+}, Vt = {
   de: {
     advanced_settings: "Erweiterte Einstellungen",
     advanced_settings_description: "Optionale Einstellungen für direkten Eigenverbrauch, Darstellung, Saisonalität und Abzinsung.",
@@ -1135,6 +1283,22 @@ const Mt = {
     start_date: "Startdatum",
     investment_cost: "Investitionskosten",
     electricity_price: "Strompreis pro kWh",
+    electricity_pricing: "Strompreis berechnen",
+    pricing_fixed: "Fester Preis",
+    pricing_tiers: "Mengenstaffeln",
+    pricing_description: "Die Mengen zählen seit dem Startdatum, nach Abzug der individuellen Verbraucher. Preise gelten nur für ihren Mengenabschnitt.",
+    pricing_price_help: "Preise in Währung pro kWh eingeben. Beispiel: 0.16 entspricht 16 Cent bei EUR.",
+    pricing_tier: "Staffel",
+    pricing_from: "Ab insgesamt (kWh)",
+    pricing_price: "Preis",
+    pricing_unlimited: "Gilt unbegrenzt für alle weiteren kWh.",
+    pricing_until_next: "Gilt bis zum Beginn der nächsten Staffel.",
+    pricing_add: "Staffel hinzufügen",
+    pricing_remove: "Staffel entfernen",
+    pricing_error_mode: "Wähle einen festen Preis oder Mengenstaffeln.",
+    pricing_error_tiers: "Lege mindestens eine vollständige Staffel an.",
+    pricing_error_from_kwh: "Die erste Staffel beginnt bei 0 kWh. Jede weitere Grenze muss größer als die vorherige sein.",
+    pricing_error_price: "Trage für jede Staffel einen Preis ab 0 ein. Beispiel: 0.16 entspricht 16 Cent bei EUR.",
     feed_in_tariff: "Einspeisevergütung pro kWh",
     self_consumption_entity: "Entität für Eigenverbrauch",
     export_energy_entity: "Entität für Einspeisung",
@@ -1175,6 +1339,22 @@ const Mt = {
     start_date: "Start date",
     investment_cost: "Investment cost",
     electricity_price: "Electricity price per kWh",
+    electricity_pricing: "Electricity pricing",
+    pricing_fixed: "Fixed price",
+    pricing_tiers: "Quantity tiers",
+    pricing_description: "Quantities accumulate from the start date, after subtracting individual consumers. Each price applies only within its tier.",
+    pricing_price_help: "Enter prices in currency per kWh. Example: 0.16 means 16 cents with EUR.",
+    pricing_tier: "Tier",
+    pricing_from: "From cumulative (kWh)",
+    pricing_price: "Price",
+    pricing_unlimited: "Applies to all further kWh without a limit.",
+    pricing_until_next: "Applies up to the start of the next tier.",
+    pricing_add: "Add tier",
+    pricing_remove: "Remove tier",
+    pricing_error_mode: "Choose a fixed price or quantity tiers.",
+    pricing_error_tiers: "Add at least one complete tier.",
+    pricing_error_from_kwh: "The first tier starts at 0 kWh. Each following threshold must exceed the previous threshold.",
+    pricing_error_price: "Enter a price of 0 or more for every tier. Example: 0.16 means 16 cents with EUR.",
     feed_in_tariff: "Feed-in tariff per kWh",
     self_consumption_entity: "Self-consumption energy entity",
     export_energy_entity: "Export energy entity",
@@ -1200,7 +1380,7 @@ const Mt = {
     individual_consumer_value: "Value per kWh",
     individual_consumer_baseline: "Baseline (kWh)"
   }
-}, Nt = Ie`
+}, zt = Je`
   label {
     display: block;
     margin: 10px 0;
@@ -1261,24 +1441,30 @@ const Mt = {
     margin: 0 0 6px;
     font-size: 1em;
   }
-  .individual-consumers p {
+  .individual-consumers p,
+  .electricity-pricing p {
     margin: 0 0 12px;
     color: var(--secondary-text-color);
     font-size: 0.9em;
   }
-  .individual-consumers fieldset {
+  .individual-consumers fieldset,
+  .price-tier {
+    min-width: 0;
     margin: 12px 0;
     padding: 8px 12px 12px;
     border: 1px solid var(--divider-color);
     border-radius: 8px;
   }
-  .individual-consumers legend {
+  .individual-consumers legend,
+  .price-tier legend {
     padding: 0 4px;
     font-weight: 600;
   }
   .add-consumer,
-  .remove-consumer {
-    min-height: 40px;
+  .remove-consumer,
+  .add-tier,
+  .remove-tier {
+    min-height: 44px;
     padding: 8px 12px;
     border: 1px solid var(--primary-color);
     background: transparent;
@@ -1287,11 +1473,48 @@ const Mt = {
     font: inherit;
     cursor: pointer;
   }
-  .remove-consumer {
+  .remove-consumer,
+  .remove-tier {
     border-color: var(--error-color, #db4437);
     color: var(--error-color, #db4437);
   }
-`, Pt = Ie`
+  .add-tier:disabled {
+    border-color: var(--disabled-text-color);
+    color: var(--disabled-text-color);
+    cursor: default;
+  }
+  .tier-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+    gap: 0 12px;
+  }
+  .tier-fields label {
+    min-width: 0;
+  }
+  .tier-fields input[readonly] {
+    color: var(--secondary-text-color);
+    background: var(--secondary-background-color);
+  }
+  .tier-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    color: var(--secondary-text-color);
+    font-size: 0.9em;
+  }
+  .electricity-pricing .pricing-error {
+    color: var(--error-color, #db4437);
+  }
+  .pricing-error:empty {
+    display: none;
+  }
+  button:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+  }
+`, It = Je`
   .scenario-trigger {
     padding: 0;
     border: 0;
@@ -1580,7 +1803,8 @@ const Mt = {
     outline-offset: 4px;
     border-radius: 4px;
   }
-  .individual-consumers-link {
+  .individual-consumers-link,
+  .price-tiers-link {
     justify-self: start;
     padding: 0;
     border: 0;
@@ -1592,10 +1816,39 @@ const Mt = {
     text-underline-offset: 2px;
     cursor: pointer;
   }
-  .individual-consumers-link:focus-visible {
+  .individual-consumers-link:focus-visible,
+  .price-tiers-link:focus-visible {
     outline: 2px solid var(--primary-color);
     outline-offset: 3px;
     border-radius: 2px;
+  }
+  .price-tiers-dialog {
+    display: grid;
+    gap: 12px;
+    padding: 0;
+    list-style: none;
+  }
+  .price-tier-row {
+    padding: 12px;
+    border: 1px solid var(--divider-color);
+    border-radius: 8px;
+    overflow-wrap: anywhere;
+  }
+  .current-tier {
+    border-color: var(--primary-color);
+  }
+  .current-tier-label {
+    display: block;
+    margin-top: 4px;
+    color: var(--primary-color);
+    font-size: 0.85em;
+  }
+  .price-tier-values {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px 12px;
+    margin-top: 8px;
   }
   .breakdown.contribution-segments .own,
   .breakdown.contribution-segments .own span,
@@ -1788,18 +2041,19 @@ const Mt = {
       text-align: start;
     }
   }
-`, We = 180 * 1e3;
-class Ot extends j {
+`, je = 180 * 1e3;
+class jt extends L {
   static properties = {
     hass: { attribute: !1 },
     _config: { state: !0 },
     _scenarioDialogOpen: { state: !0 },
     _individualConsumersDialogOpen: { state: !0 },
+    _priceTiersDialogOpen: { state: !0 },
     _contributionTooltipOpen: { state: !0 },
     _warningDialogMessage: { state: !0 }
   };
   constructor() {
-    super(), this._scenarioDialogOpen = !1, this._individualConsumersDialogOpen = !1, this._contributionTooltipOpen = !1;
+    super(), this._scenarioDialogOpen = !1, this._individualConsumersDialogOpen = !1, this._priceTiersDialogOpen = !1, this._contributionTooltipOpen = !1;
   }
   static getStubConfig() {
     return {
@@ -1822,7 +2076,7 @@ class Ot extends j {
     return document.createElement("pv-payback-card-editor");
   }
   setConfig(e) {
-    ot(e), this._comparisonDiscountRate = e.annual_discount_rate ?? 3, this._comparisonUsesDefaultRate = e.annual_discount_rate === void 0, this._config = Ye(e), this._contributionTooltipOpen = !1, this._individualConsumersDialogOpen = !1, this._historicalStatistics = void 0, this._historicalStatisticsKey = void 0, this._historyRecoveryKey = void 0, this._calculationCache = void 0, this._scenarioCalculationCache = void 0, this.resetWarningDelay();
+    mt(e), this._comparisonDiscountRate = e.annual_discount_rate ?? 3, this._comparisonUsesDefaultRate = e.annual_discount_rate === void 0, this._config = tt(e), this._contributionTooltipOpen = !1, this._individualConsumersDialogOpen = !1, this._priceTiersDialogOpen = !1, this._historicalStatistics = void 0, this._historicalStatisticsKey = void 0, this._historyRecoveryKey = void 0, this._calculationCache = void 0, this._scenarioCalculationCache = void 0, this.resetWarningDelay();
   }
   _historicalStatistics;
   _historicalStatisticsKey;
@@ -1839,14 +2093,14 @@ class Ot extends j {
   }
   shouldUpdate(e) {
     if ([...e.keys()].some((o) => o !== "hass") || !e.has("hass")) return !0;
-    const t = e.get("hass"), i = this.hass, a = this._config;
-    return !a || !t || !i || t.locale?.language !== i.locale?.language || t.config?.currency !== i.config?.currency || t.config?.latitude !== i.config?.latitude || t.config?.longitude !== i.config?.longitude ? !0 : [
-      a.self_consumption_entity ?? a.production_energy_entity,
-      a.export_energy_entity,
-      ...(a.individual_consumers ?? []).map((o) => o.entity)
+    const t = e.get("hass"), i = this.hass, r = this._config;
+    return !r || !t || !i || t.locale?.language !== i.locale?.language || t.config?.currency !== i.config?.currency || t.config?.latitude !== i.config?.latitude || t.config?.longitude !== i.config?.longitude ? !0 : [
+      r.self_consumption_entity ?? r.production_energy_entity,
+      r.export_energy_entity,
+      ...(r.individual_consumers ?? []).map((o) => o.entity)
     ].filter((o) => !!o).some((o) => {
-      const r = t.states[o], l = i.states[o];
-      return r?.state !== l?.state || r?.last_updated !== l?.last_updated || r?.attributes?.unit_of_measurement !== l?.attributes?.unit_of_measurement;
+      const a = t.states[o], c = i.states[o];
+      return a?.state !== c?.state || a?.last_updated !== c?.last_updated || a?.attributes?.unit_of_measurement !== c?.attributes?.unit_of_measurement;
     });
   }
   resetWarningDelay() {
@@ -1854,15 +2108,15 @@ class Ot extends j {
   }
   persistentWarningReadings(e) {
     const t = Date.now(), i = e.filter(
-      (r) => r.issueKey !== void 0
-    ), a = new Set(i.map((r) => r.issueKey));
-    for (const r of this._warningStartedAt.keys())
-      a.has(r) || this._warningStartedAt.delete(r);
-    for (const r of i)
-      this._warningStartedAt.has(r.issueKey) || this._warningStartedAt.set(r.issueKey, t);
+      (a) => a.issueKey !== void 0
+    ), r = new Set(i.map((a) => a.issueKey));
+    for (const a of this._warningStartedAt.keys())
+      r.has(a) || this._warningStartedAt.delete(a);
+    for (const a of i)
+      this._warningStartedAt.has(a.issueKey) || this._warningStartedAt.set(a.issueKey, t);
     const s = i.filter(
-      (r) => t - this._warningStartedAt.get(r.issueKey) >= We
-    ), o = i.map((r) => We - (t - this._warningStartedAt.get(r.issueKey))).filter((r) => r > 0);
+      (a) => t - this._warningStartedAt.get(a.issueKey) >= je
+    ), o = i.map((a) => je - (t - this._warningStartedAt.get(a.issueKey))).filter((a) => a > 0);
     return this._warningTimer !== void 0 && clearTimeout(this._warningTimer), this._warningTimer = void 0, o.length > 0 && (this._warningTimer = setTimeout(
       () => {
         this._warningTimer = void 0, this.requestUpdate();
@@ -1874,12 +2128,12 @@ class Ot extends j {
     this.flushPendingEnergyCacheWrites();
     const e = this._config;
     if (!(!e || !this.hass?.callWS)) {
-      if (he(e) && (e.annual_discount_rate ?? 0) > 0) {
-        const t = D(/* @__PURE__ */ new Date());
+      if (te(e) && (e.annual_discount_rate ?? 0) > 0) {
+        const t = T(/* @__PURE__ */ new Date());
         t.setDate(t.getDate() - 1);
-        const i = Fe(e, M(t));
-        this._historicalStatisticsKey !== i && (this._historicalStatisticsKey = i, Ge(this.hass, e)?.then((a) => {
-          a && this._historicalStatisticsKey === i && (this._historicalStatistics = a, this.requestUpdate());
+        const i = Be(e, U(t));
+        this._historicalStatisticsKey !== i && (this._historicalStatisticsKey = i, at(this.hass, e)?.then((r) => {
+          r && this._historicalStatisticsKey === i && (this._historicalStatistics = r, this.requestUpdate());
         }));
       }
       this.recoverMissingEnergyFromHistory(e);
@@ -1901,19 +2155,19 @@ class Ot extends j {
       ...(e.individual_consumers ?? []).map((s) => s.entity)
     ].filter((s) => !!s), i = {};
     for (const s of t) {
-      const o = this.hass.states[s], r = o?.attributes?.unit_of_measurement;
-      if (!J(r)) continue;
-      const l = Number(o.state), c = de(l, r), d = ke(localStorage, L(e, s));
-      c === void 0 && d === void 0 && (i[s] = r);
+      const o = this.hass.states[s], a = o?.attributes?.unit_of_measurement;
+      if (!Z(a)) continue;
+      const c = Number(o.state), l = fe(c, a), d = Te(localStorage, G(e, s));
+      l === void 0 && d === void 0 && (i[s] = a);
     }
-    const a = JSON.stringify(
-      Object.keys(i).sort().map((s) => L(e, s))
+    const r = JSON.stringify(
+      Object.keys(i).sort().map((s) => G(e, s))
     );
-    Object.keys(i).length === 0 || this._historyRecoveryKey === a || (this._historyRecoveryKey = a, nt(this.hass, i)?.then((s) => {
-      if (this._historyRecoveryKey === a) {
-        for (const [o, r] of Object.entries(s))
+    Object.keys(i).length === 0 || this._historyRecoveryKey === r || (this._historyRecoveryKey = r, dt(this.hass, i)?.then((s) => {
+      if (this._historyRecoveryKey === r) {
+        for (const [o, a] of Object.entries(s))
           try {
-            localStorage.setItem(L(e, o), JSON.stringify(r));
+            localStorage.setItem(G(e, o), JSON.stringify(a));
           } catch {
           }
         Object.keys(s).length > 0 && this.requestUpdate();
@@ -1936,31 +2190,31 @@ class Ot extends j {
     };
   }
   readEnergy(e, t, i) {
-    const a = this.hass?.states[t], s = a ? Number(a.state) : Number.NaN, o = de(s, a?.attributes?.unit_of_measurement), r = ke(localStorage, L(e, t)), l = st(o, r), c = a?.attributes?.unit_of_measurement, d = a && !J(c) ? i.unsupportedUnit : i.entityUnavailable;
-    if (l.value !== void 0) {
-      if (!l.cached) {
+    const r = this.hass?.states[t], s = r ? Number(r.state) : Number.NaN, o = fe(s, r?.attributes?.unit_of_measurement), a = Te(localStorage, G(e, t)), c = ht(o, a), l = r?.attributes?.unit_of_measurement, d = r && !Z(l) ? i.unsupportedUnit : i.entityUnavailable;
+    if (c.value !== void 0) {
+      if (!c.cached) {
         const u = {
-          value: l.value,
-          timestamp: a?.last_updated ?? (/* @__PURE__ */ new Date()).toISOString()
+          value: c.value,
+          timestamp: r?.last_updated ?? (/* @__PURE__ */ new Date()).toISOString()
         };
-        (r?.value !== u.value || r.timestamp !== u.timestamp) && this._pendingEnergyCacheWrites.set(L(e, t), u);
+        (a?.value !== u.value || a.timestamp !== u.timestamp) && this._pendingEnergyCacheWrites.set(G(e, t), u);
       }
       return {
-        value: l.value,
-        cached: l.cached,
-        timestamp: l.cached ? r?.timestamp : a?.last_updated,
-        warning: l.regression ? `${t}: ${i.counterRegression}` : l.cached ? `${t}: ${d}` : void 0,
-        issueKey: l.cached ? `${t}:${l.regression ? "regression" : "unavailable"}` : void 0
+        value: c.value,
+        cached: c.cached,
+        timestamp: c.cached ? a?.timestamp : r?.last_updated,
+        warning: c.regression ? `${t}: ${i.counterRegression}` : c.cached ? `${t}: ${d}` : void 0,
+        issueKey: c.cached ? `${t}:${c.regression ? "regression" : "unavailable"}` : void 0
       };
     }
     return {
       cached: !1,
-      issueKey: `${t}:${a && !J(c) ? "unsupported-unit" : "unavailable"}`,
-      warning: a && !J(c) ? `${t}: ${i.unsupportedUnit}` : `${t}: ${i.entityUnavailable}`
+      issueKey: `${t}:${r && !Z(l) ? "unsupported-unit" : "unavailable"}`,
+      warning: r && !Z(l) ? `${t}: ${i.unsupportedUnit}` : `${t}: ${i.entityUnavailable}`
     };
   }
   text() {
-    return Mt[(this._config?.locale ?? this.hass?.locale?.language ?? navigator.language).startsWith("de") ? "de" : "en"];
+    return Ft[(this._config?.locale ?? this.hass?.locale?.language ?? navigator.language).startsWith("de") ? "de" : "en"];
   }
   formatMoney(e, t = 0) {
     return new Intl.NumberFormat(this._config?.locale ?? this.hass?.locale?.language, {
@@ -1969,9 +2223,9 @@ class Ot extends j {
       maximumFractionDigits: t
     }).format(e);
   }
-  formatEnergy(e) {
+  formatEnergy(e, t = 0) {
     return new Intl.NumberFormat(this._config?.locale ?? this.hass?.locale?.language, {
-      maximumFractionDigits: 0
+      maximumFractionDigits: t
     }).format(e) + " kWh";
   }
   formatDate(e) {
@@ -1981,18 +2235,18 @@ class Ot extends j {
   }
   formatRelativePaybackDate(e, t, i) {
     if (!e) return "—";
-    const a = this.text(), s = D(e), o = D(t);
+    const r = this.text(), s = T(e), o = T(t);
     if (s.getTime() < o.getTime())
-      return i ? a.relativeBeforeStartDate : a.relativeOverdue;
+      return i ? r.relativeBeforeStartDate : r.relativeOverdue;
     if (s.getTime() === o.getTime())
-      return i ? a.relativeOnStartDate : a.relativeToday;
-    const { years: r, months: l, days: c } = qe(o, s), d = [];
-    return r && d.push(`${r} ${r === 1 ? a.relativeYear : a.relativeYears}`), l && d.push(`${l} ${l === 1 ? a.relativeMonth : a.relativeMonths}`), c && d.push(`${c} ${c === 1 ? a.relativeDay : a.relativeDays}`), `${i ? a.relativeAfter : a.relativeIn} ${d.join(", ")}`;
+      return i ? r.relativeOnStartDate : r.relativeToday;
+    const { years: a, months: c, days: l } = nt(o, s), d = [];
+    return a && d.push(`${a} ${a === 1 ? r.relativeYear : r.relativeYears}`), c && d.push(`${c} ${c === 1 ? r.relativeMonth : r.relativeMonths}`), l && d.push(`${l} ${l === 1 ? r.relativeDay : r.relativeDays}`), `${i ? r.relativeAfter : r.relativeIn} ${d.join(", ")}`;
   }
   formatPaybackDate(e, t) {
     if (this._config?.payback_date_format !== "relative") return this.formatDate(e);
-    const i = this._config.payback_date_relative_reference === "start_date", a = i ? /* @__PURE__ */ new Date(`${this._config.start_date}T00:00:00`) : t;
-    return this.formatRelativePaybackDate(e, a, i);
+    const i = this._config.payback_date_relative_reference === "start_date", r = i ? /* @__PURE__ */ new Date(`${this._config.start_date}T00:00:00`) : t;
+    return this.formatRelativePaybackDate(e, r, i);
   }
   formatPercentage(e) {
     return new Intl.NumberFormat(this._config?.locale ?? this.hass?.locale?.language, {
@@ -2014,14 +2268,14 @@ class Ot extends j {
   }
   renderIndividualConsumersDialog(e) {
     const t = this.text();
-    return f`<ha-dialog
+    return m`<ha-dialog
       .open=${this._individualConsumersDialogOpen}
       .heading=${t.individualConsumers}
       @closed=${this.closeIndividualConsumersDialog}
     >
       <ul class="individual-consumers-dialog">
         ${e.individualConsumers.map(
-      (i) => f`<li class="individual-consumer-row">
+      (i) => m`<li class="individual-consumer-row">
               <span>${i.name}</span>
               <strong
                 >${this.formatEnergy(i.energy)} · ${this.formatMoney(i.value)}</strong
@@ -2034,6 +2288,46 @@ class Ot extends j {
       >
     </ha-dialog>`;
   }
+  openPriceTiersDialog() {
+    this._priceTiersDialogOpen = !0;
+  }
+  closePriceTiersDialog() {
+    this._priceTiersDialogOpen = !1;
+  }
+  renderPriceTiersDialog(e) {
+    const t = this.text(), i = te(this._config) && (this._config?.annual_discount_rate ?? 0) > 0;
+    return m`<ha-dialog
+      .open=${this._priceTiersDialogOpen}
+      .heading=${t.priceTiers}
+      @closed=${this.closePriceTiersDialog}
+    >
+      <p>${t.priceTiersDescription}</p>
+      <p>
+        ${t.regularOwn}:
+        <strong>${this.formatEnergy(e.regularSelfConsumption, 3)}</strong>
+      </p>
+      ${i ? m`<p>${t.priceTiersDiscounted}</p>` : _}
+      <ul class="price-tiers-dialog">
+        ${(e.electricityPriceTiers ?? []).map((r) => {
+      const s = e.regularSelfConsumption >= r.from_kwh && (r.to_kwh === void 0 || e.regularSelfConsumption < r.to_kwh);
+      return m`<li class="price-tier-row ${s ? "current-tier" : ""}">
+            <div>
+              ${t.tierFrom} ${this.formatEnergy(r.from_kwh, 20)}
+              ${r.to_kwh === void 0 ? m` · ${t.tierUnlimited}` : m`${t.tierUntil} ${this.formatEnergy(r.to_kwh, 20)}`}
+              ${s ? m`<span class="current-tier-label">${t.tierCurrent}</span>` : _}
+            </div>
+            <div class="price-tier-values">
+              <span
+                >${this.formatEnergy(r.energy, 3)} · ${this.formatMoney(r.price, 4)}/kWh</span
+              >
+              <strong>${this.formatMoney(r.value, 2)}</strong>
+            </div>
+          </li>`;
+    })}
+      </ul>
+      <ha-button slot="primaryAction" @click=${this.closePriceTiersDialog}>${t.close}</ha-button>
+    </ha-dialog>`;
+  }
   toggleContributionTooltip() {
     this._contributionTooltipOpen = !this._contributionTooltipOpen;
   }
@@ -2044,73 +2338,73 @@ class Ot extends j {
     e.key === "Escape" && (this.closeContributionTooltip(), e.currentTarget.blur());
   }
   renderScenarioDialog(e, t, i) {
-    const a = this.text(), s = [
+    const r = this.text(), s = [
       {
-        name: a.scenarioLinear,
+        name: r.scenarioLinear,
         scenario: e.linear,
         icon: "mdi:chart-line",
         className: "scenario-linear"
       },
       {
-        name: a.scenarioSeasonal,
+        name: r.scenarioSeasonal,
         scenario: e.seasonal,
         icon: "mdi:weather-sunny",
         className: "scenario-seasonal"
       },
       {
-        name: a.scenarioDiscounted,
+        name: r.scenarioDiscounted,
         scenario: e.discounted,
         icon: "mdi:percent-circle-outline",
         className: "scenario-discounted"
       }
     ], o = [
-      t ? void 0 : a.locationFallback,
-      s.some(({ scenario: r }) => !r.paybackDate) ? a.noProjection : void 0
-    ].filter((r) => r !== void 0);
-    return f`<ha-dialog
+      t ? void 0 : r.locationFallback,
+      s.some(({ scenario: a }) => !a.paybackDate) ? r.noProjection : void 0
+    ].filter((a) => a !== void 0);
+    return m`<ha-dialog
       class="scenario-dialog-host"
       .open=${this._scenarioDialogOpen}
-      .heading=${a.scenariosTitle}
+      .heading=${r.scenariosTitle}
       @closed=${this.closeScenarioDialog}
     >
       <div class="scenario-dialog">
-        ${o.length > 0 ? f`<div class="scenario-warning">
+        ${o.length > 0 ? m`<div class="scenario-warning">
                 ${this.renderWarningIndicator(o.join(`
 `))}
               </div>` : _}
         ${s.map(
-      ({ name: r, scenario: l, icon: c, className: d }, u) => f`<section class=${`scenario ${d}`}>
+      ({ name: a, scenario: c, icon: l, className: d }, u) => m`<section class=${`scenario ${d}`}>
               <div class="scenario-heading">
-                <ha-icon .icon=${c}></ha-icon>
-                <h3>${r}</h3>
+                <ha-icon .icon=${l}></ha-icon>
+                <h3>${a}</h3>
               </div>
-              ${u === 2 ? f`<div class="scenario-rate">
-                      ${a.discountRate}: ${this.formatPercentage(this._comparisonDiscountRate)}
-                      ${this._comparisonUsesDefaultRate ? f`(${a.defaultRate})` : _}
+              ${u === 2 ? m`<div class="scenario-rate">
+                      ${r.discountRate}: ${this.formatPercentage(this._comparisonDiscountRate)}
+                      ${this._comparisonUsesDefaultRate ? m`(${r.defaultRate})` : _}
                     </div>` : _}
               <div class="scenario-values">
                 <div class="scenario-benefit">
-                  <span>${a.benefit}</span><strong>${this.formatMoney(l.benefit, 2)}</strong
+                  <span>${r.benefit}</span><strong>${this.formatMoney(c.benefit, 2)}</strong
                   ><span class="scenario-annual-return"
-                    >${l.annualReturn === void 0 ? "—" : this.formatPercentage(l.annualReturn)}
-                    ${a.annualReturn}</span
+                    >${c.annualReturn === void 0 ? "—" : this.formatPercentage(c.annualReturn)}
+                    ${r.annualReturn}</span
                   >
                 </div>
                 <div class="scenario-payback-date">
-                  <span>${a.expected}</span
-                  ><strong>${this.formatDate(l.paybackDate)}</strong>
+                  <span>${r.expected}</span
+                  ><strong>${this.formatDate(c.paybackDate)}</strong>
                 </div>
                 <div class="scenario-payback-remaining">
-                  <span>${a.remainingPayback}</span
+                  <span>${r.remainingPayback}</span
                   ><strong
-                    >${this.formatRelativePaybackDate(l.paybackDate, i, !1)}</strong
+                    >${this.formatRelativePaybackDate(c.paybackDate, i, !1)}</strong
                   >
                 </div>
                 <div class="scenario-payback-duration">
-                  <span>${a.paybackDuration}</span
+                  <span>${r.paybackDuration}</span
                   ><strong
                     >${this.formatRelativePaybackDate(
-        l.paybackDate,
+        c.paybackDate,
         /* @__PURE__ */ new Date(`${this._config.start_date}T00:00:00`),
         !0
       )}</strong
@@ -2120,11 +2414,11 @@ class Ot extends j {
             </section>`
     )}
       </div>
-      <ha-button slot="primaryAction" @click=${this.closeScenarioDialog}>${a.close}</ha-button>
+      <ha-button slot="primaryAction" @click=${this.closeScenarioDialog}>${r.close}</ha-button>
     </ha-dialog>`;
   }
   renderWarningIndicator(e) {
-    return f`<button
+    return m`<button
       class="warning-indicator"
       type="button"
       aria-label=${e}
@@ -2142,7 +2436,7 @@ class Ot extends j {
   renderWarningDialog() {
     if (!this._warningDialogMessage) return _;
     const e = this.text();
-    return f`<ha-dialog
+    return m`<ha-dialog
       .open=${!0}
       .heading=${e.warningTitle}
       @closed=${this.closeWarningDialog}
@@ -2153,12 +2447,12 @@ class Ot extends j {
   }
   renderStatusCard(e) {
     const t = this._config, i = this.text();
-    return f`<ha-card>
+    return m`<ha-card>
         <div class="content status-only">
           <div class="header">
             <div class="header-title">
               <ha-icon .icon=${t.icon ?? "mdi:solar-power-variant"}></ha-icon
-              ><span>${$e(t.name, i.title)}</span>
+              ><span>${Ee(t.name, i.title)}</span>
             </div>
             <div class="header-meta">
               ${e ? this.renderWarningIndicator(e) : _}
@@ -2180,7 +2474,7 @@ class Ot extends j {
   render() {
     const e = this._config;
     if (!e) return _;
-    const t = this.text(), i = rt(e);
+    const t = this.text(), i = _t(e);
     if (i) {
       const y = this.persistentWarningReadings([
         {
@@ -2191,98 +2485,98 @@ class Ot extends j {
       ]);
       return this.renderStatusCard(y[0]?.warning);
     }
-    const a = e.self_consumption_entity ? this.readEnergy(e, e.self_consumption_entity, t) : void 0, s = !a && e.production_energy_entity ? this.readEnergy(e, e.production_energy_entity, t) : void 0, o = this.readEnergy(e, e.export_energy_entity, t), r = (e.individual_consumers ?? []).map((y) => ({
+    const r = e.self_consumption_entity ? this.readEnergy(e, e.self_consumption_entity, t) : void 0, s = !r && e.production_energy_entity ? this.readEnergy(e, e.production_energy_entity, t) : void 0, o = this.readEnergy(e, e.export_energy_entity, t), a = (e.individual_consumers ?? []).map((y) => ({
       consumer: y,
       reading: this.readEnergy(e, y.entity, t)
-    })), l = [
-      a,
+    })), c = [
+      r,
       s,
       o,
-      ...r.map(({ reading: y }) => y)
+      ...a.map(({ reading: y }) => y)
     ].filter((y) => !!y);
-    let c = this.persistentWarningReadings(l);
-    const d = a?.value, u = s?.value, h = o.value;
-    if (h === void 0 || a !== void 0 && d === void 0 || s !== void 0 && u === void 0 || r.some(({ reading: y }) => y.value === void 0)) {
-      const y = c.length > 0 ? `${t.unavailable}${c.filter((Y) => Y.warning).map((Y) => ` ${Y.warning}`).join("")}` : void 0;
+    let l = this.persistentWarningReadings(c);
+    const d = r?.value, u = s?.value, h = o.value;
+    if (h === void 0 || r !== void 0 && d === void 0 || s !== void 0 && u === void 0 || a.some(({ reading: y }) => y.value === void 0)) {
+      const y = l.length > 0 ? `${t.unavailable}${l.filter((F) => F.warning).map((F) => ` ${F.warning}`).join("")}` : void 0;
       return this.renderStatusCard(y);
     }
-    const b = d ?? u, v = Object.fromEntries(
-      r.map(({ consumer: y, reading: Y }) => [y.entity, Y.value])
-    ), $ = /* @__PURE__ */ new Date(), m = {
+    const w = d ?? u, b = Object.fromEntries(
+      a.map(({ consumer: y, reading: F }) => [y.entity, F.value])
+    ), $ = /* @__PURE__ */ new Date(), f = {
       latitude: this.hass?.config?.latitude,
       longitude: this.hass?.config?.longitude
-    }, w = this._historicalStatistics ? `loaded:${this._historicalStatisticsKey ?? ""}` : `approximation:${this._historicalStatisticsKey ?? ""}`, k = JSON.stringify([
+    }, x = this._historicalStatistics ? `loaded:${this._historicalStatisticsKey ?? ""}` : `approximation:${this._historicalStatisticsKey ?? ""}`, D = JSON.stringify([
       e,
-      b,
+      w,
       h,
-      v,
-      M($),
-      m,
-      w
+      b,
+      U($),
+      f,
+      x
     ]);
-    this._calculationCache?.key !== k && (this._calculationCache = {
-      key: k,
-      calculation: ie(
+    this._calculationCache?.key !== D && (this._calculationCache = {
+      key: D,
+      calculation: ce(
         e,
-        b,
+        w,
         h,
         $,
-        m,
-        xe(e, this._historicalStatistics),
-        v
+        f,
+        Ce(e, this._historicalStatistics),
+        b
       )
     });
-    const p = this._calculationCache.calculation, x = e.show_payback_date && !p.paybackDate ? {
+    const p = this._calculationCache.calculation, k = e.show_payback_date && !p.paybackDate ? {
       cached: !1,
       issueKey: "projection:no-positive-benefit",
-      warning: t.noProjection
+      warning: e.electricity_pricing?.mode === "tiers" ? t.noTierProjection : t.noProjection
     } : void 0;
-    c = this.persistentWarningReadings([
-      ...l,
-      ...x ? [x] : []
+    l = this.persistentWarningReadings([
+      ...c,
+      ...k ? [k] : []
     ]);
-    let g;
+    let v;
     if (this._scenarioDialogOpen) {
-      const y = `${k}:${this._comparisonDiscountRate}`;
+      const y = `${D}:${this._comparisonDiscountRate}`;
       this._scenarioCalculationCache?.key !== y && (this._scenarioCalculationCache = {
         key: y,
-        scenarios: tt(
+        scenarios: lt(
           e,
-          b,
+          w,
           h,
           $,
-          m,
-          xe(e, this._historicalStatistics),
+          f,
+          Ce(e, this._historicalStatistics),
           this._comparisonDiscountRate,
-          v
+          b
         )
-      }), g = this._scenarioCalculationCache.scenarios;
+      }), v = this._scenarioCalculationCache.scenarios;
     }
-    const S = c.filter(
+    const A = l.filter(
       (y) => y.issueKey !== "projection:no-positive-benefit"
-    ), E = S.map((y) => y.timestamp).filter(Boolean).sort().at(0), T = S.length > 0 ? `${t.cached}${E ? `: ${new Intl.DateTimeFormat(e.locale ?? this.hass?.locale?.language, {
+    ), M = A.map((y) => y.timestamp).filter(Boolean).sort().at(0), P = A.length > 0 ? `${t.cached}${M ? `: ${new Intl.DateTimeFormat(e.locale ?? this.hass?.locale?.language, {
       dateStyle: "short",
       timeStyle: "short"
-    }).format(new Date(E))}` : ""}${S.filter((y) => y.warning).map((y) => ` ${y.warning}`).join("")}` : void 0, le = c.some(
+    }).format(new Date(M))}` : ""}${A.filter((y) => y.warning).map((y) => ` ${y.warning}`).join("")}` : void 0, S = l.some(
       (y) => y.issueKey === "projection:no-positive-benefit"
-    ) ? t.noProjection : void 0, A = p.individualConsumptionExceedsTotal ? t.individualConsumersExceedSelfConsumption : void 0, C = [T, A, le].filter((y) => !!y).join(`
-`), F = Math.min(
+    ) ? e.electricity_pricing?.mode === "tiers" ? t.noTierProjection : t.noProjection : void 0, g = p.individualConsumptionExceedsTotal ? t.individualConsumersExceedSelfConsumption : void 0, E = [P, g, S].filter((y) => !!y).join(`
+`), W = Math.min(
       100,
       Math.max(0, p.ownValue / e.investment_cost * 100)
-    ), B = Math.min(
-      Math.max(0, 100 - F),
+    ), R = Math.min(
+      Math.max(0, 100 - W),
       Math.max(0, p.exportValue / e.investment_cost * 100)
-    ), V = p.benefit > 0 ? p.ownValue / p.benefit * 100 : 0, P = p.benefit > 0 ? p.exportValue / p.benefit * 100 : 0, O = e.display_style === "compact";
-    return f`<ha-card>
+    ), C = p.benefit > 0 ? p.ownValue / p.benefit * 100 : 0, N = p.benefit > 0 ? p.exportValue / p.benefit * 100 : 0, O = e.display_style === "compact";
+    return m`<ha-card>
         <div class=${`content ${O ? "compact" : "full"}`}>
           <div class="header">
             <div class="header-title">
               <ha-icon .icon=${e.icon ?? "mdi:solar-power-variant"}></ha-icon
-              ><span>${$e(e.name, t.title)}</span>
+              ><span>${Ee(e.name, t.title)}</span>
             </div>
             <div class="header-meta">
-              ${C ? this.renderWarningIndicator(C) : _}
-              ${e.show_progress ? f`<span class="header-progress">${p.progress.toFixed(1)}%</span>` : _}
+              ${E ? this.renderWarningIndicator(E) : _}
+              ${e.show_progress ? m`<span class="header-progress">${p.progress.toFixed(1)}%</span>` : _}
             </div>
           </div>
           <div class="benefit" title=${O ? t.benefit : _}>
@@ -2296,7 +2590,7 @@ class Ot extends j {
               ${this.formatMoney(p.benefit)}
             </button>
           </div>
-          ${e.show_progress ? f`<button
+          ${e.show_progress ? m`<button
                   class=${`progress-trigger ${this._contributionTooltipOpen ? "tooltip-open" : ""}`}
                   type="button"
                   aria-label=${`${t.progress}: ${this.formatPercentage(p.progress)}`}
@@ -2313,45 +2607,45 @@ class Ot extends j {
                     aria-valuemax="100"
                     aria-valuenow=${p.progress}
                   >
-                    ${e.show_contribution_segments ? f`<span
+                    ${e.show_contribution_segments ? m`<span
                               class="contribution-own"
-                              style=${`width:${F}%`}
+                              style=${`width:${W}%`}
                             ></span>
                             <span
                               class="contribution-export"
-                              style=${`width:${B}%`}
-                            ></span>` : f`<span style=${`width:${p.progress}%`}></span>`}
+                              style=${`width:${R}%`}
+                            ></span>` : m`<span style=${`width:${p.progress}%`}></span>`}
                   </span>
-                  ${e.show_contribution_segments ? f`<span class="contribution-percentages" aria-hidden="true">
+                  ${e.show_contribution_segments ? m`<span class="contribution-percentages" aria-hidden="true">
                           <span
                             class="contribution-percentage-own"
-                            style=${`width:${F}%`}
-                            >${this.formatPercentage(V)}</span
+                            style=${`width:${W}%`}
+                            >${this.formatPercentage(C)}</span
                           >
                           <span
                             class="contribution-percentage-export"
-                            style=${`width:${B}%`}
-                            >${this.formatPercentage(P)}</span
+                            style=${`width:${R}%`}
+                            >${this.formatPercentage(N)}</span
                           >
                         </span>` : _}
                   <span id="contribution-tooltip" class="progress-tooltip" role="tooltip">
                     <span class="tooltip-row tooltip-own">
                       <span>${t.own}</span>
                       <strong
-                        >${this.formatPercentage(V)} ·
+                        >${this.formatPercentage(C)} ·
                         ${this.formatMoney(p.ownValue)}</strong
                       >
                     </span>
                     <span class="tooltip-row tooltip-export">
                       <span>${t.export}</span>
                       <strong
-                        >${this.formatPercentage(P)} ·
+                        >${this.formatPercentage(N)} ·
                         ${this.formatMoney(p.exportValue)}</strong
                       >
                     </span>
                   </span>
                 </button>` : _}
-          ${e.show_breakdown && (e.show_energy_values || e.show_money_values) ? f`<div
+          ${e.show_breakdown && (e.show_energy_values || e.show_money_values) ? m`<div
                   class="breakdown ${e.show_contribution_segments ? "contribution-segments" : ""}"
                 >
                   <div class="breakdown-group">
@@ -2368,7 +2662,14 @@ class Ot extends j {
                         >${e.show_energy_values && e.show_money_values ? `${this.formatEnergy(p.selfConsumption)} · ${this.formatMoney(p.ownValue)}` : e.show_energy_values ? this.formatEnergy(p.selfConsumption) : this.formatMoney(p.ownValue)}</b
                       >
                     </button>
-                    ${p.individualConsumers.length > 0 ? f`<button
+                    ${p.electricityPriceTiers ? m`<button
+                            class="price-tiers-link"
+                            type="button"
+                            @click=${this.openPriceTiersDialog}
+                          >
+                            ${t.priceTiers}
+                          </button>` : _}
+                    ${p.individualConsumers.length > 0 ? m`<button
                             class="individual-consumers-link"
                             type="button"
                             @click=${this.openIndividualConsumersDialog}
@@ -2389,7 +2690,7 @@ class Ot extends j {
                     >
                   </button>
                 </div>` : _}
-          ${e.show_payback_date ? f`<div class="date" title=${O ? t.expected : _}>
+          ${e.show_payback_date ? m`<div class="date" title=${O ? t.expected : _}>
                   <span>${t.expected}</span
                   ><button
                     type="button"
@@ -2402,34 +2703,36 @@ class Ot extends j {
                 </div>` : _}
         </div>
       </ha-card>
-      ${this._scenarioDialogOpen && g ? this.renderScenarioDialog(
-      g,
-      se(m.latitude, m.longitude),
+      ${this._scenarioDialogOpen && v ? this.renderScenarioDialog(
+      v,
+      se(f.latitude, f.longitude),
       $
     ) : _}
       ${this._individualConsumersDialogOpen && p.individualConsumers.length > 0 ? this.renderIndividualConsumersDialog(p) : _}
+      ${this._priceTiersDialogOpen && p.electricityPriceTiers ? this.renderPriceTiersDialog(p) : _}
       ${this.renderWarningDialog()}`;
   }
-  static styles = Pt;
+  static styles = It;
 }
-customElements.define("pv-payback-card", Ot);
+customElements.define("pv-payback-card", jt);
 window.customCards = window.customCards || [];
 window.customCards.push({
   type: "pv-payback-card",
   name: "Solar Payback Card",
   description: "Displays solar financial payback from cumulative energy sensors."
 });
-class Rt extends j {
+class Ht extends L {
   static properties = {
     hass: { attribute: !1 },
     _config: { state: !0 },
     _advancedOpen: { state: !0 }
   };
+  _tierDraft;
   constructor() {
     super(), this._config = {}, this._advancedOpen = !1;
   }
   setConfig(e) {
-    this._config = { ...e }, (e.self_consumption_entity || e.self_consumption_baseline !== void 0 || e.use_location_seasonality === !0 || e.apply_annual_discount === !0 || e.use_historical_statistics === !0 || (e.annual_discount_rate ?? 0) !== 0 || e.show_breakdown === !1 || e.show_energy_values === !1 || e.show_money_values === !1 || e.show_payback_date === !1 || e.show_progress === !1 || e.payback_date_format === "relative") && (this._advancedOpen = !0);
+    this._config = { ...e }, e.electricity_pricing?.mode === "tiers" && Array.isArray(e.electricity_pricing.tiers) && (this._tierDraft = e.electricity_pricing.tiers.map((t) => ({ ...t }))), (e.self_consumption_entity || e.self_consumption_baseline !== void 0 || e.use_location_seasonality === !0 || e.apply_annual_discount === !0 || e.use_historical_statistics === !0 || (e.annual_discount_rate ?? 0) !== 0 || e.show_breakdown === !1 || e.show_energy_values === !1 || e.show_money_values === !1 || e.show_payback_date === !1 || e.show_progress === !1 || e.payback_date_format === "relative") && (this._advancedOpen = !0);
   }
   toggleAdvanced() {
     this._advancedOpen = !this._advancedOpen;
@@ -2452,25 +2755,153 @@ class Rt extends j {
       "production_energy_baseline",
       "export_energy_baseline",
       "annual_discount_rate"
-    ].includes(t.name), a = { ...this._config };
+    ].includes(t.name), r = { ...this._config };
     if (t.type === "checkbox")
-      a[t.name] = t.checked;
+      r[t.name] = t.checked;
     else if (i) {
       const s = t.value.trim();
       if (!s)
-        delete a[t.name];
+        delete r[t.name];
       else {
         const o = Number(s);
         if (!Number.isFinite(o)) return;
-        a[t.name] = o;
+        r[t.name] = o;
       }
     } else
-      a[t.name] = t.value;
-    this.emitConfig(a);
+      r[t.name] = t.value;
+    this.emitConfig(r);
   }
   entityChanged(e, t) {
-    const i = t.detail?.value, a = typeof i == "string" ? i.trim() : "", s = { ...this._config };
-    a ? s[e] = a : delete s[e], this.emitConfig(s);
+    const i = t.detail?.value, r = typeof i == "string" ? i.trim() : "", s = { ...this._config };
+    r ? s[e] = r : delete s[e], this.emitConfig(s);
+  }
+  changePricingMode(e) {
+    const t = e.target.value, i = { ...this._config };
+    t === "tiers" ? i.electricity_pricing = {
+      mode: "tiers",
+      tiers: (this._tierDraft ?? [{ from_kwh: 0, price: i.electricity_price ?? 0.3 }]).map(
+        (r) => ({ ...r })
+      )
+    } : (i.electricity_pricing?.mode === "tiers" && (this._tierDraft = i.electricity_pricing.tiers.map((r) => ({ ...r })), i.electricity_price ??= this._tierDraft[0]?.price ?? 0.3), delete i.electricity_pricing), this.emitConfig(i);
+  }
+  priceTiers() {
+    const e = this._config.electricity_pricing;
+    return e?.mode === "tiers" && Array.isArray(e.tiers) ? e.tiers : [];
+  }
+  emitTiers(e) {
+    this._tierDraft = e, this.emitConfig({ ...this._config, electricity_pricing: { mode: "tiers", tiers: e } });
+  }
+  async addTier() {
+    const e = this.priceTiers(), t = e.at(-1);
+    this.emitTiers([
+      ...e,
+      {
+        from_kwh: t ? t.from_kwh + 1e3 : 0,
+        price: t?.price ?? this._config.electricity_price ?? 0.3
+      }
+    ]), await this.updateComplete, this.shadowRoot?.querySelector(`[name="tier_${e.length}_from_kwh"]`)?.focus();
+  }
+  async removeTier(e) {
+    e !== 0 && (this.emitTiers(this.priceTiers().filter((t, i) => i !== e)), await this.updateComplete, this.shadowRoot?.querySelector(`[name="tier_${e - 1}_price"]`)?.focus());
+  }
+  changeTier(e, t, i) {
+    if (e === 0 && t === "from_kwh" && this.priceTiers()[0]?.from_kwh === 0) return;
+    const r = i.target, s = this.priceTiers().map((o) => ({ ...o }));
+    if (s[e]) {
+      if (!r.value.trim()) delete s[e][t];
+      else {
+        const o = Number(r.value);
+        if (!Number.isFinite(o)) return;
+        s[e][t] = o;
+      }
+      this.emitTiers(s);
+    }
+  }
+  priceTierEditor(e, t, i, r, s) {
+    const o = this._config.currency ?? this.hass?.config?.currency ?? "EUR";
+    return m`<fieldset class="price-tier">
+      <legend>${r.pricing_tier} ${t + 1}</legend>
+      <div class="tier-fields">
+        <label
+          >${r.pricing_from}<input
+            name=${`tier_${t}_from_kwh`}
+            type="number"
+            min="0"
+            step="any"
+            .value=${String(e.from_kwh ?? "")}
+            ?readonly=${t === 0 && e.from_kwh === 0}
+            required
+            aria-describedby="pricing-help pricing-error"
+            aria-invalid=${s === "from_kwh" ? "true" : "false"}
+            @change=${(a) => this.changeTier(t, "from_kwh", a)}
+        /></label>
+        <label
+          >${r.pricing_price} (${o}/kWh)<input
+            name=${`tier_${t}_price`}
+            type="number"
+            min="0"
+            step="any"
+            .value=${String(e.price ?? "")}
+            required
+            aria-describedby="pricing-price-help pricing-error"
+            aria-invalid=${s === "price" ? "true" : "false"}
+            @change=${(a) => this.changeTier(t, "price", a)}
+        /></label>
+      </div>
+      <div class="tier-footer">
+        <span>${t === i - 1 ? r.pricing_unlimited : r.pricing_until_next}</span>
+        ${t > 0 ? m`<button
+                type="button"
+                class="remove-tier"
+                aria-label=${`${r.pricing_remove} ${t + 1}`}
+                @click=${() => this.removeTier(t)}
+              >
+                ${r.pricing_remove}
+              </button>` : _}
+      </div>
+    </fieldset>`;
+  }
+  pricingEditor(e) {
+    const t = this._config.electricity_pricing?.mode === "tiers", i = this.priceTiers(), r = Le(this._config.electricity_pricing), s = {
+      mode: e.pricing_error_mode,
+      tiers: e.pricing_error_tiers,
+      from_kwh: e.pricing_error_from_kwh,
+      price: e.pricing_error_price
+    };
+    return m`<section class="electricity-pricing">
+      <label
+        >${e.electricity_pricing}<select
+          name="electricity_pricing_mode"
+          .value=${t ? "tiers" : "fixed"}
+          @change=${this.changePricingMode}
+        >
+          <option value="fixed" ?selected=${!t}>${e.pricing_fixed}</option>
+          <option value="tiers" ?selected=${t}>${e.pricing_tiers}</option>
+        </select></label
+      >
+      ${t ? m`<p id="pricing-help">${e.pricing_description}</p>
+              <p id="pricing-price-help">${e.pricing_price_help}</p>
+              ${i.map((o, a) => this.priceTierEditor(o, a, i.length, e, r))}
+              <p id="pricing-error" class="pricing-error" role="alert">
+                ${r ? s[r] : _}
+              </p>
+              <button
+                type="button"
+                class="add-tier"
+                ?disabled=${!!r && i.length > 0}
+                @click=${this.addTier}
+              >
+                ${e.pricing_add}
+              </button>` : m`<label
+              >${e.electricity_price}<input
+                name="electricity_price"
+                type="number"
+                min="0"
+                step="any"
+                .value=${String(this._config.electricity_price ?? "")}
+                @change=${this.changed}
+            /></label>`}
+    </section>`;
   }
   addIndividualConsumer() {
     const e = [...this._config.individual_consumers ?? []];
@@ -2483,34 +2914,34 @@ class Rt extends j {
     t.length > 0 ? i.individual_consumers = t : delete i.individual_consumers, this.emitConfig(i);
   }
   changeIndividualConsumer(e, t, i) {
-    const a = (this._config.individual_consumers ?? []).map((o) => ({
+    const r = (this._config.individual_consumers ?? []).map((o) => ({
       ...o
-    })), s = a[e];
+    })), s = r[e];
     if (s) {
       if (t === "value_per_kwh" || t === "baseline") {
         const o = String(i ?? "").trim();
         if (!o && t === "baseline") delete s.baseline;
         else {
-          const r = Number(o);
-          if (!Number.isFinite(r)) return;
-          s[t] = r;
+          const a = Number(o);
+          if (!Number.isFinite(a)) return;
+          s[t] = a;
         }
       } else {
         const o = String(i ?? "").trim();
         s[t] = o;
       }
-      this.emitConfig({ ...this._config, individual_consumers: a });
+      this.emitConfig({ ...this._config, individual_consumers: r });
     }
   }
   individualConsumerEntityField(e, t, i) {
-    return this.hass && customElements.get("ha-entity-picker") ? f`<ha-entity-picker
+    return this.hass && customElements.get("ha-entity-picker") ? m`<ha-entity-picker
         .hass=${this.hass}
         .value=${e.entity}
         .label=${i}
         .includeDomains=${["sensor"]}
         .allowCustomEntity=${!0}
         @value-changed=${(s) => this.changeIndividualConsumer(t, "entity", s.detail?.value)}
-      ></ha-entity-picker>` : f`<label
+      ></ha-entity-picker>` : m`<label
       >${i}<input
         type="text"
         .value=${e.entity}
@@ -2519,68 +2950,67 @@ class Rt extends j {
   }
   entityField(e, t) {
     const i = String(this._config[e] ?? "");
-    return this.hass && customElements.get("ha-entity-picker") ? f`<ha-entity-picker
+    return this.hass && customElements.get("ha-entity-picker") ? m`<ha-entity-picker
         .hass=${this.hass}
         .value=${i}
         .label=${t}
         .includeDomains=${["sensor"]}
         .allowCustomEntity=${!0}
         @value-changed=${(s) => this.entityChanged(e, s)}
-      ></ha-entity-picker>` : f`<label
+      ></ha-entity-picker>` : m`<label
       >${t}<input name=${e} type="text" .value=${i} @change=${this.changed}
     /></label>`;
   }
   render() {
-    const e = Tt[(this._config.locale ?? this.hass?.locale?.language ?? navigator.language).startsWith("de") ? "de" : "en"], t = [
+    const e = Vt[(this._config.locale ?? this.hass?.locale?.language ?? navigator.language).startsWith("de") ? "de" : "en"], t = [
       ["start_date", e.start_date, "date"],
       ["investment_cost", e.investment_cost, "number"],
-      ["electricity_price", e.electricity_price, "number"],
       ["feed_in_tariff", e.feed_in_tariff, "number"]
     ], i = [
       ["production_energy_baseline", e.production_energy_baseline, "number"],
       ["export_energy_baseline", e.export_energy_baseline, "number"]
-    ], a = [
+    ], r = [
       ["self_consumption_baseline", e.self_consumption_baseline, "number"],
       ["annual_discount_rate", e.annual_discount_rate, "number"]
-    ], s = ([r, l, c]) => f`<label
-        >${l}<input
-          name=${r}
-          type=${c}
+    ], s = ([a, c, l]) => m`<label
+        >${c}<input
+          name=${a}
+          type=${l}
           step="any"
-          .value=${String(this._config[r] ?? "")}
+          .value=${String(this._config[a] ?? "")}
           @change=${this.changed}
-      /></label>`, o = (r) => f`<label
+      /></label>`, o = (a) => m`<label
         ><input
-          name=${r}
+          name=${a}
           type="checkbox"
-          .checked=${r === "show_contribution_segments" || r === "use_location_seasonality" || r === "apply_annual_discount" ? this._config[r] === !0 : this._config[r] !== !1}
+          .checked=${a === "show_contribution_segments" || a === "use_location_seasonality" || a === "apply_annual_discount" ? this._config[a] === !0 : this._config[a] !== !1}
           @change=${this.changed}
-        />${e[r]}</label
+        />${e[a]}</label
       >`;
-    return f`${t.map(
+    return m`${t.map(
       s
-    )}${this.entityField("production_energy_entity", e.production_energy_entity)}${this.entityField("export_energy_entity", e.export_energy_entity)}${i.map(
+    )}${this.pricingEditor(e)}${this.entityField("production_energy_entity", e.production_energy_entity)}${this.entityField("export_energy_entity", e.export_energy_entity)}${i.map(
       s
     )}
       <section class="individual-consumers">
         <h3>${e.individual_consumers}</h3>
         <p>${e.individual_consumers_description}</p>
         ${(this._config.individual_consumers ?? []).map(
-      (r, l) => f`<fieldset>
-              <legend>${r.name || `${e.individual_consumers} ${l + 1}`}</legend>
+      (a, c) => m`<fieldset>
+              <legend>${a.name || `${e.individual_consumers} ${c + 1}`}</legend>
               <label
                 >${e.individual_consumer_name}<input
                   type="text"
-                  .value=${r.name}
-                  @change=${(c) => this.changeIndividualConsumer(
-        l,
+                  .value=${a.name}
+                  @change=${(l) => this.changeIndividualConsumer(
+        c,
         "name",
-        c.target.value
+        l.target.value
       )}
               /></label>
               ${this.individualConsumerEntityField(
-        r,
-        l,
+        a,
+        c,
         e.individual_consumer_entity
       )}
               <label
@@ -2588,28 +3018,28 @@ class Rt extends j {
                   type="number"
                   min="0"
                   step="any"
-                  .value=${String(r.value_per_kwh)}
-                  @change=${(c) => this.changeIndividualConsumer(
-        l,
+                  .value=${String(a.value_per_kwh)}
+                  @change=${(l) => this.changeIndividualConsumer(
+        c,
         "value_per_kwh",
-        c.target.value
+        l.target.value
       )}
               /></label>
               <label
                 >${e.individual_consumer_baseline}<input
                   type="number"
                   step="any"
-                  .value=${String(r.baseline ?? "")}
-                  @change=${(c) => this.changeIndividualConsumer(
-        l,
+                  .value=${String(a.baseline ?? "")}
+                  @change=${(l) => this.changeIndividualConsumer(
+        c,
         "baseline",
-        c.target.value
+        l.target.value
       )}
               /></label>
               <button
                 type="button"
                 class="remove-consumer"
-                @click=${() => this.removeIndividualConsumer(l)}
+                @click=${() => this.removeIndividualConsumer(c)}
               >
                 ${e.individual_consumer_remove}
               </button>
@@ -2638,10 +3068,10 @@ class Rt extends j {
         <span>${e.advanced_settings}</span>
         <ha-icon icon=${this._advancedOpen ? "mdi:chevron-up" : "mdi:chevron-down"}></ha-icon>
       </button>
-      ${this._advancedOpen ? f`<section class="advanced-settings">
+      ${this._advancedOpen ? m`<section class="advanced-settings">
               <p>${e.advanced_settings_description}</p>
               ${this.entityField("self_consumption_entity", e.self_consumption_entity)}
-              ${a.map(s)} ${o("show_breakdown")}
+              ${r.map(s)} ${o("show_breakdown")}
               ${o("show_energy_values")} ${o("show_money_values")}
               ${o("show_payback_date")}
               <label
@@ -2654,7 +3084,7 @@ class Rt extends j {
                   <option value="relative">${e.payback_date_format_relative}</option>
                 </select></label
               >
-              ${this._config.payback_date_format === "relative" ? f`<label
+              ${this._config.payback_date_format === "relative" ? m`<label
                       >${e.payback_date_relative_reference}<select
                         name="payback_date_relative_reference"
                         .value=${this._config.payback_date_relative_reference ?? "now"}
@@ -2670,38 +3100,40 @@ class Rt extends j {
               ${o("apply_annual_discount")}
             </section>` : _}`;
   }
-  static styles = Nt;
+  static styles = zt;
 }
-customElements.define("pv-payback-card-editor", Rt);
+customElements.define("pv-payback-card-editor", Ht);
 export {
-  Ue as BoundedCache,
-  Wt as MAXIMUM_FORECAST_DAYS,
-  Ot as PVPaybackCard,
-  Rt as PVPaybackCardEditor,
-  he as appliesAnnualDiscount,
-  ot as assertConfigStructure,
-  L as cacheKey,
-  we as calculateAnnualReturn,
-  ie as calculatePayback,
-  tt as calculateScenarioComparisons,
-  Je as calculateSeasonalPaybackDate,
-  D as calendarDay,
-  qe as calendarDuration,
-  st as chooseEnergyValue,
-  xe as dailyEnergyFromStatistics,
-  M as dateKey,
-  $e as displayName,
-  Qe as distributeHistoricalEnergy,
-  de as energyToKwh,
-  Fe as historicalStatisticsCacheKey,
-  J as isUnit,
-  it as latestValidEnergyFromHistory,
-  Ge as loadHistoricalStatistics,
-  nt as loadLastValidEnergyHistory,
-  at as parseCachedEnergy,
-  ke as readCachedEnergy,
-  te as statisticDailyDeltas,
-  rt as validConfig,
+  He as BoundedCache,
+  Bt as MAXIMUM_FORECAST_DAYS,
+  jt as PVPaybackCard,
+  Ht as PVPaybackCardEditor,
+  te as appliesAnnualDiscount,
+  mt as assertConfigStructure,
+  G as cacheKey,
+  me as calculateAnnualReturn,
+  ce as calculatePayback,
+  lt as calculateScenarioComparisons,
+  rt as calculateSeasonalPaybackDate,
+  T as calendarDay,
+  nt as calendarDuration,
+  ht as chooseEnergyValue,
+  Ce as dailyEnergyFromStatistics,
+  U as dateKey,
+  Ee as displayName,
+  Ye as distributeHistoricalEnergy,
+  Le as electricityPricingError,
+  _e as electricityTierContributions,
+  fe as energyToKwh,
+  Be as historicalStatisticsCacheKey,
+  Z as isUnit,
+  ut as latestValidEnergyFromHistory,
+  at as loadHistoricalStatistics,
+  dt as loadLastValidEnergyHistory,
+  pt as parseCachedEnergy,
+  Te as readCachedEnergy,
+  oe as statisticDailyDeltas,
+  _t as validConfig,
   se as validLocation,
-  Ye as withDisplayDefaults
+  tt as withDisplayDefaults
 };

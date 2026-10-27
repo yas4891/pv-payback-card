@@ -61,24 +61,30 @@ export const editorStyles = css`
     margin: 0 0 6px;
     font-size: 1em;
   }
-  .individual-consumers p {
+  .individual-consumers p,
+  .electricity-pricing p {
     margin: 0 0 12px;
     color: var(--secondary-text-color);
     font-size: 0.9em;
   }
-  .individual-consumers fieldset {
+  .individual-consumers fieldset,
+  .price-tier {
+    min-width: 0;
     margin: 12px 0;
     padding: 8px 12px 12px;
     border: 1px solid var(--divider-color);
     border-radius: 8px;
   }
-  .individual-consumers legend {
+  .individual-consumers legend,
+  .price-tier legend {
     padding: 0 4px;
     font-weight: 600;
   }
   .add-consumer,
-  .remove-consumer {
-    min-height: 40px;
+  .remove-consumer,
+  .add-tier,
+  .remove-tier {
+    min-height: 44px;
     padding: 8px 12px;
     border: 1px solid var(--primary-color);
     background: transparent;
@@ -87,9 +93,46 @@ export const editorStyles = css`
     font: inherit;
     cursor: pointer;
   }
-  .remove-consumer {
+  .remove-consumer,
+  .remove-tier {
     border-color: var(--error-color, #db4437);
     color: var(--error-color, #db4437);
+  }
+  .add-tier:disabled {
+    border-color: var(--disabled-text-color);
+    color: var(--disabled-text-color);
+    cursor: default;
+  }
+  .tier-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+    gap: 0 12px;
+  }
+  .tier-fields label {
+    min-width: 0;
+  }
+  .tier-fields input[readonly] {
+    color: var(--secondary-text-color);
+    background: var(--secondary-background-color);
+  }
+  .tier-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    color: var(--secondary-text-color);
+    font-size: 0.9em;
+  }
+  .electricity-pricing .pricing-error {
+    color: var(--error-color, #db4437);
+  }
+  .pricing-error:empty {
+    display: none;
+  }
+  button:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
   }
 `;
 
@@ -382,7 +425,8 @@ export const cardStyles = css`
     outline-offset: 4px;
     border-radius: 4px;
   }
-  .individual-consumers-link {
+  .individual-consumers-link,
+  .price-tiers-link {
     justify-self: start;
     padding: 0;
     border: 0;
@@ -394,10 +438,39 @@ export const cardStyles = css`
     text-underline-offset: 2px;
     cursor: pointer;
   }
-  .individual-consumers-link:focus-visible {
+  .individual-consumers-link:focus-visible,
+  .price-tiers-link:focus-visible {
     outline: 2px solid var(--primary-color);
     outline-offset: 3px;
     border-radius: 2px;
+  }
+  .price-tiers-dialog {
+    display: grid;
+    gap: 12px;
+    padding: 0;
+    list-style: none;
+  }
+  .price-tier-row {
+    padding: 12px;
+    border: 1px solid var(--divider-color);
+    border-radius: 8px;
+    overflow-wrap: anywhere;
+  }
+  .current-tier {
+    border-color: var(--primary-color);
+  }
+  .current-tier-label {
+    display: block;
+    margin-top: 4px;
+    color: var(--primary-color);
+    font-size: 0.85em;
+  }
+  .price-tier-values {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px 12px;
+    margin-top: 8px;
   }
   .breakdown.contribution-segments .own,
   .breakdown.contribution-segments .own span,

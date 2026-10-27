@@ -178,7 +178,7 @@ describe("configuration editor", () => {
       "Export energy entity",
       "Self-consumption energy entity",
     ]);
-    expect(editor.shadowRoot?.querySelectorAll("label")).toHaveLength(18);
+    expect(editor.shadowRoot?.querySelectorAll("label")).toHaveLength(19);
   });
 
   it("emits the complete configuration after an entity changes", async () => {
@@ -265,5 +265,124 @@ describe("configuration editor", () => {
     (editor.shadowRoot?.querySelector(".remove-consumer") as HTMLButtonElement).click();
     await editor.updateComplete;
     expect(changes.at(-1)?.individual_consumers).toBeUndefined();
+  });
+
+  it("switches pricing modes without losing the fixed price or edited tiers", async () => {
+    const editor = await createEditor();
+    editor.setConfig(config);
+    await editor.updateComplete;
+    const changes: Partial<PVPaybackCardConfig>[] = [];
+    editor.addEventListener("config-changed", (event) => {
+      changes.push((event as CustomEvent<{ config: Partial<PVPaybackCardConfig> }>).detail.config);
+    });
+    const mode = editor.shadowRoot!.querySelector<HTMLSelectElement>(
+      '[name="electricity_pricing_mode"]',
+    )!;
+    mode.value = "tiers";
+    mode.dispatchEvent(new Event("change"));
+    await editor.updateComplete;
+    expect(editor.shadowRoot?.querySelector('[name="electricity_price"]')).toBeNull();
+    expect(
+      editor.shadowRoot?.querySelector<HTMLInputElement>('[name="tier_0_from_kwh"]')?.readOnly,
+    ).toBe(true);
+    expect(changes.at(-1)?.electricity_pricing).toEqual({
+      mode: "tiers",
+      tiers: [{ from_kwh: 0, price: 0.3 }],
+    });
+    editor.shadowRoot!.querySelector<HTMLButtonElement>(".add-tier")!.click();
+    await editor.updateComplete;
+    const threshold = editor.shadowRoot!.querySelector<HTMLInputElement>(
+      '[name="tier_1_from_kwh"]',
+    )!;
+    threshold.value = "30000";
+    threshold.dispatchEvent(new Event("change"));
+    await editor.updateComplete;
+    mode.value = "fixed";
+    mode.dispatchEvent(new Event("change"));
+    await editor.updateComplete;
+    expect(changes.at(-1)?.electricity_pricing).toBeUndefined();
+    expect(changes.at(-1)?.electricity_price).toBe(0.3);
+    mode.value = "tiers";
+    mode.dispatchEvent(new Event("change"));
+    await editor.updateComplete;
+    expect(
+      editor.shadowRoot!.querySelector<HTMLInputElement>('[name="tier_1_from_kwh"]')!.value,
+    ).toBe("30000");
+  });
+
+  it("adds and removes tiers while preserving the zero threshold", async () => {
+    const editor = await createEditor();
+    editor.setConfig({
+      ...config,
+      electricity_pricing: { mode: "tiers", tiers: [{ from_kwh: 0, price: 0.16 }] },
+    });
+    await editor.updateComplete;
+    editor.shadowRoot!.querySelector<HTMLButtonElement>(".add-tier")!.click();
+    await editor.updateComplete;
+    expect(editor.shadowRoot!.querySelectorAll(".price-tier")).toHaveLength(2);
+    expect(editor.shadowRoot!.querySelectorAll(".remove-tier")).toHaveLength(1);
+    const threshold = editor.shadowRoot!.querySelector<HTMLInputElement>(
+      '[name="tier_1_from_kwh"]',
+    )!;
+    expect(editor.shadowRoot?.activeElement).toBe(threshold);
+    editor.shadowRoot!.querySelector<HTMLButtonElement>(".remove-tier")!.click();
+    await editor.updateComplete;
+    expect(editor.shadowRoot!.querySelectorAll(".price-tier")).toHaveLength(1);
+    expect(editor.shadowRoot!.querySelector(".remove-tier")).toBeNull();
+  });
+
+  it("shows errors for unordered thresholds and cleared prices", async () => {
+    const editor = await createEditor();
+    editor.setConfig({
+      ...config,
+      electricity_pricing: {
+        mode: "tiers",
+        tiers: [
+          { from_kwh: 0, price: 0.16 },
+          { from_kwh: 30000, price: 0.24 },
+        ],
+      },
+    });
+    await editor.updateComplete;
+    const threshold = editor.shadowRoot!.querySelector<HTMLInputElement>(
+      '[name="tier_1_from_kwh"]',
+    )!;
+    threshold.value = "0";
+    threshold.dispatchEvent(new Event("change"));
+    await editor.updateComplete;
+    expect(editor.shadowRoot!.querySelector('[role="alert"]')!.textContent).toContain(
+      "exceed the previous threshold",
+    );
+    expect(threshold.getAttribute("aria-invalid")).toBe("true");
+    threshold.value = "30000";
+    threshold.dispatchEvent(new Event("change"));
+    await editor.updateComplete;
+    const price = editor.shadowRoot!.querySelector<HTMLInputElement>('[name="tier_1_price"]')!;
+    price.value = "";
+    price.dispatchEvent(new Event("change"));
+    await editor.updateComplete;
+    expect(price.value).toBe("");
+    expect(price.getAttribute("aria-invalid")).toBe("true");
+    expect(editor.shadowRoot!.querySelector('[role="alert"]')!.textContent).toContain(
+      "Enter a price",
+    );
+    price.value = "0";
+    price.dispatchEvent(new Event("change"));
+    await editor.updateComplete;
+    expect(editor.shadowRoot!.querySelector('[role="alert"]')!.textContent?.trim()).toBe("");
+  });
+
+  it("localizes the pricing editor and uses the configured currency", async () => {
+    const editor = await createEditor();
+    editor.setConfig({
+      ...config,
+      locale: "de-DE",
+      currency: "CHF",
+      electricity_pricing: { mode: "tiers", tiers: [{ from_kwh: 0, price: 0.16 }] },
+    });
+    await editor.updateComplete;
+    expect(editor.shadowRoot!.textContent).toContain("Mengenstaffeln");
+    expect(editor.shadowRoot!.textContent).toContain("CHF/kWh");
+    expect(editor.shadowRoot!.textContent).toContain("Abzug der individuellen Verbraucher");
   });
 });
