@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PVPaybackCard, cacheKey, type PVPaybackCardConfig } from "../src/pv-payback-card";
 
 if (!customElements.get("ha-entity-picker")) {
@@ -94,8 +94,17 @@ describe("individual consumer details", () => {
 });
 
 describe("electricity price tier details", () => {
+  beforeEach(() => {
+    const storage = new Map<string, string>();
+    vi.stubGlobal("localStorage", {
+      getItem: (key: string) => storage.get(key) ?? null,
+      setItem: (key: string, value: string) => storage.set(key, value),
+    });
+  });
+
   afterEach(() => {
     document.body.replaceChildren();
+    vi.unstubAllGlobals();
   });
 
   async function createTieredCard(discounted = false): Promise<PVPaybackCard> {
