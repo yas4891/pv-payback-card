@@ -195,6 +195,23 @@ export function electricityTierContributions(
   });
 }
 
+/** Forecasts need only the total, without allocating a breakdown for every day. */
+function electricityTierValue(
+  tiers: ElectricityPriceTier[],
+  energy: number,
+  fromKwh: number,
+): number {
+  const end = fromKwh + Math.max(0, energy);
+  let value = 0;
+  for (let index = 0; index < tiers.length; index += 1) {
+    const tier = tiers[index];
+    const to = tiers[index + 1]?.from_kwh;
+    const amount = Math.max(0, Math.min(end, to ?? end) - Math.max(fromKwh, tier.from_kwh));
+    value += amount * tier.price;
+  }
+  return value;
+}
+
 export function displayName(name: string | undefined, localizedTitle: string): string {
   return !name || name === "PV-Amortisation" || name === "PV payback" ? localizedTitle : name;
 }
@@ -513,13 +530,14 @@ function distributionWeights(
   start: Date,
   end: Date,
   location?: { latitude?: number; longitude?: number },
-): Array<{ date: Date; weight: number }> {
+): Array<{ date: string; weight: number }> {
   const seasonal =
     config.use_location_seasonality && validLocation(location?.latitude, location?.longitude);
-  const days: Array<{ date: Date; weight: number }> = [];
-  for (let day = calendarDay(start); day <= calendarDay(end); day.setDate(day.getDate() + 1)) {
+  const days: Array<{ date: string; weight: number }> = [];
+  const endDay = calendarDay(end);
+  for (let day = calendarDay(start); day <= endDay; day.setDate(day.getDate() + 1)) {
     days.push({
-      date: new Date(day),
+      date: dateKey(day),
       weight: seasonal ? solarPotentialWeight(day, location!.latitude!) : 1,
     });
   }
@@ -542,9 +560,7 @@ export function distributeHistoricalEnergy(
   const weights = distributionWeights(config, start, now, location);
   const historic = new Map((historicalDays ?? []).map((day) => [day.date, day]));
   const distribute = (total: number, field: "selfConsumption" | "exported") => {
-    const observed = weights.map(({ date }) =>
-      Math.max(0, historic.get(dateKey(date))?.[field] ?? 0),
-    );
+    const observed = weights.map(({ date }) => Math.max(0, historic.get(date)?.[field] ?? 0));
     const observedTotal = observed.reduce((sum, value) => sum + value, 0);
     const fallbackTotal = weights.reduce(
       (sum, day, index) => sum + (observed[index] > 0 ? 0 : day.weight),
@@ -562,7 +578,7 @@ export function distributeHistoricalEnergy(
   const individualValues = new Map(
     individualConsumers.map((consumer) => {
       const observed = weights.map(({ date }) =>
-        Math.max(0, historic.get(dateKey(date))?.individualConsumers?.[consumer.entity] ?? 0),
+        Math.max(0, historic.get(date)?.individualConsumers?.[consumer.entity] ?? 0),
       );
       const observedTotal = observed.reduce((sum, value) => sum + value, 0);
       const fallbackTotal = weights.reduce(
@@ -580,12 +596,13 @@ export function distributeHistoricalEnergy(
       ] as const;
     }),
   );
+  const individualEntries = [...individualValues];
   return weights.map((day, index) => ({
-    date: dateKey(day.date),
+    date: day.date,
     selfConsumption: own[index],
     exported: exportValues[index],
     individualConsumers: Object.fromEntries(
-      [...individualValues].map(([entity, values]) => [entity, values[index]]),
+      individualEntries.map(([entity, values]) => [entity, values[index]]),
     ),
   }));
 }
@@ -619,7 +636,7 @@ function discountedPaybackDate(
       Math.max(0, day.selfConsumption - individualEnergy) *
       (config.electricity_price ?? 0) *
       factor;
-    const exported = day.exported * config.feed_in_tariff * discountFactor(date, start, rate);
+    const exported = day.exported * config.feed_in_tariff * factor;
     regularValue += own;
     let individualValue = 0;
     for (const consumer of config.individual_consumers ?? []) {
@@ -802,10 +819,7 @@ function tieredPayback(
     day.setDate(day.getDate() + 1);
     const weight = seasonal ? solarPotentialWeight(day, location!.latitude!) : 1;
     const energy = regularPerWeight * weight;
-    const regularValue = electricityTierContributions(tiers, energy, position).reduce(
-      (sum, tier) => sum + tier.value,
-      0,
-    );
+    const regularValue = electricityTierValue(tiers, energy, position);
     position += energy;
     accumulated += (regularValue + otherPerWeight * weight) * discountFactor(day, start, rate);
     if (accumulated >= config.investment_cost - tolerance)

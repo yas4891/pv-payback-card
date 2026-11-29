@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.9.1 - 2026-11-29
+
+- Card updates are faster through reuse of localized number and date formatters.
+- Quantity-tier forecasts run faster and create fewer temporary objects.
+- Historical energy calculations allocate less temporary memory.
+
 ## 0.9.0 - 2026-10-27
 
 - You can now assign different electricity prices to cumulative self-consumption tiers after subtracting individual consumers.

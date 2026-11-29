@@ -2,6 +2,7 @@ import { LitElement, html, nothing, type PropertyValues, type TemplateResult } f
 import {
   appliesAnnualDiscount,
   assertConfigStructure,
+  BoundedCache,
   cacheKey,
   calendarDay,
   calendarDuration,
@@ -45,6 +46,34 @@ export type HomeAssistant = {
 };
 
 const WARNING_DELAY_MS = 3 * 60 * 1000;
+const numberFormats = new BoundedCache<string, Intl.NumberFormat>();
+const dateFormats = new BoundedCache<string, Intl.DateTimeFormat>();
+
+function numberFormat(
+  locale: string | undefined,
+  options: Intl.NumberFormatOptions,
+): Intl.NumberFormat {
+  const key = JSON.stringify([locale, options]);
+  let formatter = numberFormats.get(key);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat(locale, options);
+    numberFormats.set(key, formatter);
+  }
+  return formatter;
+}
+
+function dateFormat(
+  locale: string | undefined,
+  options: Intl.DateTimeFormatOptions,
+): Intl.DateTimeFormat {
+  const key = JSON.stringify([locale, options]);
+  let formatter = dateFormats.get(key);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(locale, options);
+    dateFormats.set(key, formatter);
+  }
+  return formatter;
+}
 
 export class PVPaybackCard extends LitElement {
   static properties = {
@@ -348,7 +377,7 @@ export class PVPaybackCard extends LitElement {
     ];
   }
   private formatMoney(value: number, maximumFractionDigits = 0): string {
-    return new Intl.NumberFormat(this._config?.locale ?? this.hass?.locale?.language, {
+    return numberFormat(this._config?.locale ?? this.hass?.locale?.language, {
       style: "currency",
       currency: this._config?.currency ?? this.hass?.config?.currency ?? "EUR",
       maximumFractionDigits,
@@ -356,7 +385,7 @@ export class PVPaybackCard extends LitElement {
   }
   private formatEnergy(value: number, maximumFractionDigits = 0): string {
     return (
-      new Intl.NumberFormat(this._config?.locale ?? this.hass?.locale?.language, {
+      numberFormat(this._config?.locale ?? this.hass?.locale?.language, {
         maximumFractionDigits,
       }).format(value) + " kWh"
     );
@@ -364,7 +393,7 @@ export class PVPaybackCard extends LitElement {
 
   private formatDate(date: Date | undefined): string {
     return date
-      ? new Intl.DateTimeFormat(this._config?.locale ?? this.hass?.locale?.language, {
+      ? dateFormat(this._config?.locale ?? this.hass?.locale?.language, {
           dateStyle: "medium",
         }).format(date)
       : "—";
@@ -403,7 +432,7 @@ export class PVPaybackCard extends LitElement {
   }
 
   private formatPercentage(value: number): string {
-    return new Intl.NumberFormat(this._config?.locale ?? this.hass?.locale?.language, {
+    return numberFormat(this._config?.locale ?? this.hass?.locale?.language, {
       style: "percent",
       maximumFractionDigits: 2,
     }).format(value / 100);
@@ -802,7 +831,7 @@ export class PVPaybackCard extends LitElement {
       dataWarningReadings.length > 0
         ? `${t.cached}${
             cacheTime
-              ? `: ${new Intl.DateTimeFormat(config.locale ?? this.hass?.locale?.language, {
+              ? `: ${dateFormat(config.locale ?? this.hass?.locale?.language, {
                   dateStyle: "short",
                   timeStyle: "short",
                 }).format(new Date(cacheTime))}`
